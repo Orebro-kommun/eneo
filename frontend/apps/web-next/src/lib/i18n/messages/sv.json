@@ -7858,5 +7858,16 @@
   "skills_apply_revision_to_draft": "Byt version i utkastet",
   "skills_back_to_chat": "Tillbaka till chatten",
   "skills_create_and_return": "Skapa och återgå till chatten",
-  "widget_admin_mcp_autosave": "Ändringar av MCP-servrar och verktyg sparas automatiskt och gäller från besökarens nästa fråga, inom organisationens widgetpolicy. Kontrollera vad ett verktyg kan läsa eller ändra innan du slår på det."
+  "widget_admin_mcp_autosave": "Ändringar av MCP-servrar och verktyg sparas automatiskt och gäller från besökarens nästa fråga, inom organisationens widgetpolicy. Kontrollera vad ett verktyg kan läsa eller ändra innan du slår på det.",
+  "default_user_level": "Standardnivå för användare",
+  "default_user_level_description": "Gäller alla användare som inte får en säkerhetsnivå från en användargrupp. I personlig chatt och bland egna assistenter erbjuds bara modeller som klarar nivån.",
+  "no_default_user_level": "Ingen standardnivå",
+  "change_default_user_level": "Ändra standardnivå",
+  "confirm_default_user_level": "Standardnivån blir {name} för alla användare som inte får en nivå från en användargrupp.",
+  "confirm_clear_default_user_level": "Standardnivån tas bort. Användare som inte får en nivå från en användargrupp får då ingen säkerhetsnivå.",
+  "user_group_security_level": "Säkerhetsnivå",
+  "user_group_security_level_title": "Säkerhetsnivå för {name}",
+  "user_group_security_level_description": "Gruppens medlemmar arbetar på den här nivån i personlig chatt och med egna assistenter. Är en användare med i flera grupper gäller den strängaste nivån.",
+  "user_group_no_security_level": "Ingen nivå",
+  "admin_user_groups_level_saved": "Säkerhetsnivån för {name} sparades"
 }
