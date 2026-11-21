@@ -1921,5 +1921,6 @@
   "spaces_below_default_level": "Delade ytor under standardnivån",
   "spaces_below_default_level_description": "De här ytorna har en lägre klassificering än standardnivån, eller ingen. Standardnivån ändrar inte befintliga ytor. Öppna ytan för att ändra dess klassificering.",
   "spaces_below_default_level_unclassified": "Ingen klassificering",
-  "security_level_default_without_model": "Standardnivån kan inte sparas, eftersom ingen tillgänglig AI-modell klarar den. Klassa en modell på den nivån först."
+  "security_level_default_without_model": "Standardnivån kan inte sparas, eftersom ingen tillgänglig AI-modell klarar den. Klassa en modell på den nivån först.",
+  "space_security_own_level_hint": "Du kan inte välja en klassificering under din egen säkerhetsnivå ({name})."
 }
