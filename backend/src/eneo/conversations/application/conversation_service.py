@@ -521,6 +521,9 @@ class ConversationService:
                     group_chat.assistants
                 )
             )
+            if completion_model is not None:
+                space = await self.space_service.get_space(group_chat.space_id)
+                space.check_personal_level(completion_model)
         else:
             assert session.assistant is not None
             space = await self.space_service.get_space_by_assistant(
@@ -528,6 +531,7 @@ class ConversationService:
             )
             assistant = space.get_assistant(assistant_id=session.assistant.id)
             completion_model = assistant.completion_model
+            space.check_personal_level(completion_model)
         if completion_model is None:
             # Nothing can write a title; the conversation keeps its name.
             return session
