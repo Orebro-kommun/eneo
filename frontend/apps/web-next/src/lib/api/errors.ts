@@ -281,7 +281,8 @@ const ERROR_REASON_MESSAGE_KEYS = new Map<string, string>([
   ["provider_error", "eneo_error_9010"],
   ["stream_error", "chat_answer_failed_internal"],
   // Refused before anything is saved: no specialist of the assistant is usable by this user.
-  ["no_available_specialists", "chat_answer_failed_no_available_specialists"]
+  ["no_available_specialists", "chat_answer_failed_no_available_specialists"],
+  ["default_level_without_model", "security_level_default_without_model"]
 ]);
 
 export function getErrorMessageForReason(
