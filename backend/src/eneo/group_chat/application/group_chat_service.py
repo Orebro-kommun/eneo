@@ -561,6 +561,11 @@ class GroupChatService:
 
             assistant_to_ask = tool_assistant_id
         else:
+            # The model that routes the question follows the owner's level.
+            space = await self.space_service.get_space(group_chat.space_id)
+            space.check_personal_level(
+                await self.find_suitable_completion_model(group_chat.assistants)
+            )
             # select the best assistant based on the question using the completion model
             # including conversation history
             selection_result = await self._select_assistant_with_completion_model(

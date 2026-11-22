@@ -53,7 +53,7 @@ def _make_service(selector_text: str) -> GroupChatService:
 
     return GroupChatService(
         user=MagicMock(),
-        space_service=MagicMock(),
+        space_service=MagicMock(get_space=AsyncMock(return_value=MagicMock())),
         group_chat_repo=AsyncMock(),
         space_repo=MagicMock(),
         actor_manager=MagicMock(),
@@ -290,7 +290,9 @@ async def test_clarification_reply_is_recorded_with_the_selector_model():
     assistants[0].assistant.completion_model = None
     second_model = assistants[1].assistant.completion_model
     service.get_group_chat = AsyncMock(
-        return_value=SimpleNamespace(assistants=assistants, allow_mentions=False)
+        return_value=SimpleNamespace(
+            assistants=assistants, allow_mentions=False, space_id=uuid4()
+        )
     )
     service.session_service = AsyncMock()
     service.session_service.create_session_with_question_placeholder.return_value = (
