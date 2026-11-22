@@ -1918,5 +1918,8 @@
   "security_level_no_model": "No AI model meets your security level ({level}). Contact your administrator.",
   "security_level_assistant_model_below": "The assistant's model does not meet your security level ({level}). Choose another model in the assistant's settings.",
   "security_level_model_below_badge": "Model below the level",
-  "security_level_impact_models": "Models that meet the level: {completion, plural, one {# completion model} other {# completion models}}, {embedding, plural, one {# embedding model} other {# embedding models}} and {transcription, plural, one {# transcription model} other {# transcription models}}."
+  "security_level_impact_models": "Models that meet the level: {completion, plural, one {# completion model} other {# completion models}}, {embedding, plural, one {# embedding model} other {# embedding models}} and {transcription, plural, one {# transcription model} other {# transcription models}}.",
+  "spaces_below_default_level": "Shared spaces below the default level",
+  "spaces_below_default_level_description": "These spaces have a lower classification than the default level, or none. The default level does not change existing spaces. Open the space to change its classification.",
+  "spaces_below_default_level_unclassified": "No classification"
 }
