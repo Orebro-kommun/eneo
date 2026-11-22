@@ -7750,5 +7750,6 @@
   "user_security_level": "Säkerhetsnivå",
   "user_security_level_from_group": "{level}, från användargruppen {group}",
   "user_security_level_from_default": "{level}, organisationens standardnivå",
-  "user_security_level_none": "Ingen säkerhetsnivå"
+  "user_security_level_none": "Ingen säkerhetsnivå",
+  "security_level_impact_models": "Modeller som klarar nivån: {completion, plural, one {# språkmodell} other {# språkmodeller}}, {embedding, plural, one {# embeddingmodell} other {# embeddingmodeller}} och {transcription, plural, one {# transkriberingsmodell} other {# transkriberingsmodeller}}."
 }
