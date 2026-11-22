@@ -282,6 +282,9 @@ const ERROR_REASON_MESSAGE_KEYS = new Map<string, string>([
   ["stream_error", "chat_answer_failed_internal"],
   // Refused before anything is saved: no specialist of the assistant is usable by this user.
   ["no_available_specialists", "chat_answer_failed_no_available_specialists"],
+  ["model_below_user_security_level", "security_level_model_below"],
+  ["space_below_user_security_level", "security_level_space_below"],
+  ["move_below_user_security_level", "security_level_move_below"],
   ["default_level_without_model", "security_level_default_without_model"]
 ]);
 
