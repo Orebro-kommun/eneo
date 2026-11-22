@@ -7713,5 +7713,6 @@
   "security_level_move_below": "Assistenten kan inte flyttas från din personliga yta till en yta under din säkerhetsnivå.",
   "security_level_no_model": "Ingen AI-modell klarar din säkerhetsnivå ({level}). Kontakta din administratör.",
   "security_level_assistant_model_below": "Assistentens modell klarar inte din säkerhetsnivå ({level}). Välj en annan modell i assistentens inställningar.",
-  "security_level_model_below_badge": "Modellen klarar inte nivån"
+  "security_level_model_below_badge": "Modellen klarar inte nivån",
+  "security_level_impact_models": "Modeller som klarar nivån: {completion, plural, one {# språkmodell} other {# språkmodeller}}, {embedding, plural, one {# embeddingmodell} other {# embeddingmodeller}} och {transcription, plural, one {# transkriberingsmodell} other {# transkriberingsmodeller}}."
 }
