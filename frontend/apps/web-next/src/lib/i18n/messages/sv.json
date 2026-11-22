@@ -7756,5 +7756,9 @@
   "spaces_below_default_level_description": "De här ytorna har en lägre klassificering än standardnivån, eller ingen. Standardnivån ändrar inte befintliga ytor. Öppna ytan för att ändra dess klassificering.",
   "spaces_below_default_level_unclassified": "Ingen klassificering",
   "security_level_default_without_model": "Standardnivån kan inte sparas, eftersom ingen tillgänglig AI-modell klarar den. Klassa en modell på den nivån först.",
-  "space_security_own_level_hint": "Du kan inte välja en klassificering under din egen säkerhetsnivå ({name})."
+  "space_security_own_level_hint": "Du kan inte välja en klassificering under din egen säkerhetsnivå ({name}).",
+  "security_level_model_below": "Modellen klarar inte din säkerhetsnivå. Välj en annan modell eller kontakta din administratör.",
+  "security_level_space_below": "Ytans säkerhetsklassificering kan inte sättas under din egen säkerhetsnivå.",
+  "security_level_move_below": "Assistenten kan inte flyttas från din personliga yta till en yta under din säkerhetsnivå.",
+  "security_level_no_model": "Ingen AI-modell klarar din säkerhetsnivå ({level}). Kontakta din administratör."
 }
