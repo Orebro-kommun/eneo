@@ -149,3 +149,38 @@ async def test_space_editor_cannot_change_the_level(
 
     assert response.status_code == 403, response.text
     assert await _stored_level(db_container, space_id) is None
+
+
+async def test_a_service_key_may_raise_the_level_but_not_lower_it(
+    client, admin_headers, db_container, levels
+):
+    space_id = (await create_space(client, admin_headers))["id"]
+    assert (
+        await _set_level(client, admin_headers, space_id, levels["high"])
+    ).status_code == 200
+    created = await client.post(
+        "/api/v1/api-keys",
+        headers=admin_headers,
+        json={
+            "name": "svc",
+            "key_type": "sk_",
+            "permission": "admin",
+            "scope_type": "space",
+            "scope_id": space_id,
+            "ownership": "service",
+            "expires_at": "2099-01-01T00:00:00Z",
+        },
+    )
+    assert created.status_code == 201, created.text
+    key = {"X-API-Key": created.json()["secret"]}
+
+    raised = await _set_level(client, key, space_id, levels["top"])
+    assert raised.status_code == 200, raised.text
+
+    lowered = await _set_level(client, key, space_id, levels["high"])
+    removed = await _set_level(client, key, space_id, None)
+
+    for refused in (lowered, removed):
+        assert refused.status_code == 403, refused.text
+        assert refused.json()["code"] == "service_key_lowers_space_security_level"
+    assert await _stored_level(db_container, space_id) == levels["top"]
