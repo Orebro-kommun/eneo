@@ -182,3 +182,83 @@ async def test_a_level_raised_meanwhile_is_not_lowered_by_a_request_that_read_th
     response = await resend
     assert response.status_code == 403, response.text
     assert await _stored_level(db_container, space_id) == levels["high"]
+
+
+async def test_a_service_key_may_raise_the_level_but_not_lower_it(
+    client, admin_headers, db_container, levels
+):
+    space_id = (await create_space(client, admin_headers))["id"]
+    assert (
+        await _set_level(client, admin_headers, space_id, levels["high"])
+    ).status_code == 200
+    created = await client.post(
+        "/api/v1/api-keys",
+        headers=admin_headers,
+        json={
+            "name": "svc",
+            "key_type": "sk_",
+            "permission": "admin",
+            "scope_type": "space",
+            "scope_id": space_id,
+            "ownership": "service",
+            "expires_at": "2099-01-01T00:00:00Z",
+        },
+    )
+    assert created.status_code == 201, created.text
+    key = {"X-API-Key": created.json()["secret"]}
+
+    raised = await _set_level(client, key, space_id, levels["top"])
+    assert raised.status_code == 200, raised.text
+
+    lowered = await _set_level(client, key, space_id, levels["high"])
+    removed = await _set_level(client, key, space_id, None)
+
+    for refused in (lowered, removed):
+        assert refused.status_code == 403, refused.text
+        assert refused.json()["code"] == "service_key_lowers_space_security_level"
+    assert await _stored_level(db_container, space_id) == levels["top"]
+
+
+async def test_a_service_key_does_not_lower_a_level_that_was_raised_meanwhile(
+    client, admin_headers, db_container, levels
+):
+    space_id = (await create_space(client, admin_headers))["id"]
+    assert (
+        await _set_level(client, admin_headers, space_id, levels["high"])
+    ).status_code == 200
+    created = await client.post(
+        "/api/v1/api-keys",
+        headers=admin_headers,
+        json={
+            "name": "svc",
+            "key_type": "sk_",
+            "permission": "admin",
+            "scope_type": "space",
+            "scope_id": space_id,
+            "ownership": "service",
+            "expires_at": "2099-01-01T00:00:00Z",
+        },
+    )
+    assert created.status_code == 201, created.text
+    key = {"X-API-Key": created.json()["secret"]}
+
+    # Another transaction raises the space and holds the row while the key
+    # resends the old level.
+    async with db_container() as container:
+        session = container.session()
+        await session.execute(
+            sa.select(Spaces.id).where(Spaces.id == UUID(space_id)).with_for_update()
+        )
+        await session.execute(
+            sa.update(Spaces)
+            .where(Spaces.id == UUID(space_id))
+            .values(security_classification_id=levels["top"])
+        )
+        resend = asyncio.create_task(_set_level(client, key, space_id, levels["high"]))
+        await asyncio.sleep(1)
+        assert not resend.done()
+
+    response = await resend
+    assert response.status_code == 403, response.text
+    assert response.json()["code"] == "service_key_lowers_space_security_level"
+    assert await _stored_level(db_container, space_id) == levels["top"]

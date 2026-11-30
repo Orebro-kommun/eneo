@@ -6,7 +6,11 @@ from uuid import UUID
 from sqlalchemy.exc import IntegrityError
 
 from eneo.authentication.api_key_scope_revoker import ApiKeyScopeRevoker
-from eneo.authentication.auth_models import ApiKeyScopeType, ApiKeyStateReasonCode
+from eneo.authentication.auth_models import (
+    ApiKeyScopeType,
+    ApiKeyStateReasonCode,
+    is_service_api_key,
+)
 from eneo.completion_models.application.completion_model_crud_service import (
     CompletionModelCRUDService,
 )
@@ -422,6 +426,20 @@ class SpaceService:
                 classification_id = security_classification.id
                 space_security_classification = await self.security_classification_service.get_security_classification(  # noqa: E501
                     classification_id
+                )
+            # A service key has no groups and so no level of its own: it may
+            # only raise.
+            current_classification = space.security_classification
+            if (
+                is_service_api_key(self.user)
+                and current_classification is not None
+                and current_classification.is_greater_than(
+                    space_security_classification
+                )
+            ):
+                raise UnauthorizedException(
+                    "A service key cannot lower a space's security classification.",
+                    code="service_key_lowers_space_security_level",
                 )
             # Only a real change is checked, so a space already below the
             # user's level can still be saved.
