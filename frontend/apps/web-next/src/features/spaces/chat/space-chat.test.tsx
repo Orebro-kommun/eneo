@@ -223,6 +223,35 @@ describe("SpaceChat", () => {
     expect(screen.queryByText(belowLevel)).toBeNull();
   });
 
+  /** The personal chat, with a level and the models that meet it. */
+  function renderPersonalChat(models: unknown[]) {
+    route.space.personal = true;
+    route.space.security_classification = { name: "Medelhög" } as never;
+    route.space.completion_models = models as never;
+    route.space.default_assistant = {
+      ...personalSpace.default_assistant,
+      completion_model: { id: "model-low", name: "small", nickname: "Small" }
+    };
+    renderRoute();
+  }
+
+  it("marks the personal assistant when its model is below the user's level", async () => {
+    renderPersonalChat([reasoningModel]);
+
+    expect(await screen.findByText(belowLevel)).toBeTruthy();
+  });
+
+  it("says that no model meets the level when the personal assistant kept its old model", async () => {
+    renderPersonalChat([]);
+
+    expect(
+      await screen.findByText(
+        "Ingen AI-modell klarar din säkerhetsnivå (Medelhög). Kontakta din administratör."
+      )
+    ).toBeTruthy();
+    expect(screen.queryByText(belowLevel)).toBeNull();
+  });
+
   it.each(["assistant", "group-chat"])("projects insight_view from the loaded %s", async (type) => {
     const queryClient = testQueryClient();
     queryClient.setQueryData([type === "assistant" ? "assistants" : "group-chats", "partner-9"], {

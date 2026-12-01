@@ -229,6 +229,14 @@ export function SpaceChat() {
       space.completion_models.length === 0
   };
 
+  // The model a partner answers with, after the policy, is the one checked:
+  // the personal space lists only the models that meet its owner's level.
+  const belowLevel = (model: ChatPartner["completionModel"]) =>
+    space.personal &&
+    space.security_classification != null &&
+    model != null &&
+    !space.completion_models.some((candidate) => candidate.id === model.id);
+
   let partner: ChatPartner | null = null;
   if (type === "group-chat" && groupChatQuery.data) {
     const groupChat = groupChatQuery.data;
@@ -271,13 +279,7 @@ export function SpaceChat() {
       availableCapabilities: assistant.available_capabilities,
       effectiveConfig: assistant.effective_config ?? null,
       completionModel,
-      // The model the assistant answers with, after the policy, is the one checked:
-      // the personal space lists only the models that meet its owner's level.
-      modelBelowLevel:
-        space.personal &&
-        space.security_classification != null &&
-        completionModel != null &&
-        !space.completion_models.some((model) => model.id === completionModel.id)
+      modelBelowLevel: belowLevel(completionModel)
     };
   } else if (type === "default-assistant" || !partnerId) {
     const assistant = space.default_assistant;
@@ -298,6 +300,7 @@ export function SpaceChat() {
         availableCapabilities: assistant.available_capabilities,
         effectiveConfig: assistant.effective_config ?? null,
         completionModel: defaultModel,
+        modelBelowLevel: belowLevel(defaultModel),
         preflightRevision: JSON.stringify([
           defaultModel?.id ?? null,
           personalConfiguration.dataUpdatedAt
