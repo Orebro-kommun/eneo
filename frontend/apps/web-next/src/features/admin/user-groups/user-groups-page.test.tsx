@@ -55,7 +55,8 @@ function serve(initial: Group[], directory = [anna, per, eva]) {
         knowledge_sources: 0,
         completion_models: 0,
         embedding_models: 0,
-        transcription_models: 0
+        transcription_models: 0,
+        in_effect: true
       });
     if (path === "/api/v1/security-classifications/")
       return ok({

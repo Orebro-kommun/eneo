@@ -1906,6 +1906,7 @@
   "security_level_impact_services": "{count, plural, one {# personlig tjänst} other {# personliga tjänster}}",
   "security_level_impact_knowledge_sources": "{count, plural, one {# personlig kunskapskälla} other {# personliga kunskapskällor}}",
   "security_level_impact_no_model": "Ingen tillgänglig AI-modell klarar den här nivån. Användarna kan då inte använda personlig chatt.",
+  "security_level_impact_not_in_effect": "Säkerhetsklassificering är inaktiverad. Nivån börjar gälla när ni aktiverar den, och siffrorna visar vad som ändras då.",
   "user_security_level": "Säkerhetsnivå",
   "user_security_level_from_group": "{level}, från användargruppen {group}",
   "user_security_level_from_default": "{level}, organisationens standardnivå",

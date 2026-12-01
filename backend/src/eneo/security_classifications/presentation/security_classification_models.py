@@ -133,6 +133,12 @@ class SecurityLevelImpactPublic(BaseModel):
     )
     embedding_models: int
     transcription_models: int
+    in_effect: bool = Field(
+        description=(
+            "False while security classification is disabled: the level is "
+            "saved, and the counts show what changes once it is enabled"
+        )
+    )
 
     model_config = ConfigDict(from_attributes=True)
 
