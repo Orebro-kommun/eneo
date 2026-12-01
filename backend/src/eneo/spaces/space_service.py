@@ -397,7 +397,9 @@ class SpaceService:
         data_retention_days: Union[int, None, NotProvided] = NOT_PROVIDED,
         icon_id: Union[UUID, None, NotProvided] = NOT_PROVIDED,
     ) -> Space:
-        if is_provided(icon_id):
+        # A level is checked against the space as it is now, not as a request
+        # that waited read it.
+        if is_provided(icon_id) or is_provided(security_classification):
             await self.repo.lock(id)
         space = await self.get_space(id)
         actor = self._get_actor(space)
