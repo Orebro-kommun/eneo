@@ -21939,6 +21939,11 @@ export interface components {
       embedding_models: number;
       /** Transcription Models */
       transcription_models: number;
+      /**
+       * In Effect
+       * @description False while security classification is disabled: the level is saved, and the counts show what changes once it is enabled
+       */
+      in_effect: boolean;
     };
     /** SemanticSearchRequest */
     SemanticSearchRequest: {

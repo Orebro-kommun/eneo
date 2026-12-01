@@ -7746,6 +7746,7 @@
   "security_level_impact_services": "{count, plural, one {# personal service} other {# personal services}}",
   "security_level_impact_knowledge_sources": "{count, plural, one {# personal knowledge source} other {# personal knowledge sources}}",
   "security_level_impact_no_model": "No available AI model meets this level. The users will not be able to use personal chat.",
+  "security_level_impact_not_in_effect": "Security classification is disabled. The level applies when you enable it, and the numbers show what changes then.",
   "user_security_level": "Security level",
   "user_security_level_from_group": "{level}, from the user group {group}",
   "user_security_level_from_default": "{level}, the organisation's default level",

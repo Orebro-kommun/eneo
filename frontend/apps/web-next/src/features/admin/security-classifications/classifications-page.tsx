@@ -276,12 +276,10 @@ export function SecurityClassificationsPage() {
 
       <SettingsGroup title={t("general")}>
         <EnableToggle enabled={data.security_enabled} />
-        {data.security_enabled && (
-          <DefaultUserLevel
-            classifications={ordered}
-            currentId={data.default_user_security_classification_id ?? null}
-          />
-        )}
+        <DefaultUserLevel
+          classifications={ordered}
+          currentId={data.default_user_security_classification_id ?? null}
+        />
       </SettingsGroup>
 
       <SettingsGroup title={t("configuration")}>
