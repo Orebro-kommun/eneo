@@ -221,7 +221,12 @@ export function SpaceChat() {
   const spaceInfo = {
     spaceName,
     personalSpace: space.personal,
-    securityClassification: space.security_classification?.name ?? null
+    securityClassification: space.security_classification?.name ?? null,
+    // A personal space lists only the models that meet its owner's level.
+    levelLeavesNoModel:
+      space.personal &&
+      space.security_classification != null &&
+      space.completion_models.length === 0
   };
 
   let partner: ChatPartner | null = null;
