@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from uuid import UUID
 
 import pytest
@@ -149,3 +150,35 @@ async def test_space_editor_cannot_change_the_level(
 
     assert response.status_code == 403, response.text
     assert await _stored_level(db_container, space_id) is None
+
+
+async def test_a_level_raised_meanwhile_is_not_lowered_by_a_request_that_read_the_old_one(
+    client, headers, db_container, admin_user, levels
+):
+    space_id = (await create_space(client, headers))["id"]
+    assert (
+        await _set_level(client, headers, space_id, levels["low"])
+    ).status_code == 200
+    await _work_at(db_container, admin_user, levels["high"])
+
+    # Another transaction raises the space and holds the row while the
+    # administrator resends the old level.
+    async with db_container() as container:
+        session = container.session()
+        await session.execute(
+            sa.select(Spaces.id).where(Spaces.id == UUID(space_id)).with_for_update()
+        )
+        await session.execute(
+            sa.update(Spaces)
+            .where(Spaces.id == UUID(space_id))
+            .values(security_classification_id=levels["high"])
+        )
+        resend = asyncio.create_task(
+            _set_level(client, headers, space_id, levels["low"])
+        )
+        await asyncio.sleep(1)
+        assert not resend.done()
+
+    response = await resend
+    assert response.status_code == 403, response.text
+    assert await _stored_level(db_container, space_id) == levels["high"]
