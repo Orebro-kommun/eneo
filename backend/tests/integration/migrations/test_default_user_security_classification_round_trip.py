@@ -20,7 +20,7 @@ seed_default_models = expand.seed_default_models
 
 pytestmark = [pytest.mark.integration, pytest.mark.migration_isolation]
 
-_PREVIOUS_REVISION = "202611190900"
+_PREVIOUS_REVISION = "202611251000"
 _REVISION = "202611201000"
 _COLUMN = "default_user_security_classification_id"
 
