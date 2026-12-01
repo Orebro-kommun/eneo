@@ -11,14 +11,16 @@ export function UserSecurityLevel({ user }: { user: AdminUser }) {
   const t = useTranslations();
   const { data } = useQuery(securityClassificationsQueryOptions(browserApi));
   // Read again when the user's groups change in this dialog: the list row is a snapshot.
+  const username = user.username ?? null;
   const { data: current = user } = useQuery({
-    queryKey: ["admin-users", "one", user.username],
-    queryFn: () =>
-      unwrap(
-        browserApi.GET("/api/v1/admin/users/{username}/", {
-          params: { path: { username: user.username } }
-        })
-      )
+    queryKey: ["admin-users", "one", username],
+    enabled: username !== null,
+    queryFn: () => {
+      if (username === null) throw new Error("missing username");
+      return unwrap(
+        browserApi.GET("/api/v1/admin/users/{username}/", { params: { path: { username } } })
+      );
+    }
   });
   if (!data?.security_enabled) return null;
 
