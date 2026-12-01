@@ -252,6 +252,7 @@ export function SpaceChat() {
     };
   } else if (type === "assistant" && assistantQuery.data) {
     const assistant = assistantQuery.data;
+    const completionModel = partnerCompletionModel(assistant, space.completion_models);
     partner = {
       type: "assistant",
       id: assistant.id,
@@ -269,13 +270,14 @@ export function SpaceChat() {
       enabledCapabilities: assistant.enabled_capabilities,
       availableCapabilities: assistant.available_capabilities,
       effectiveConfig: assistant.effective_config ?? null,
-      completionModel: partnerCompletionModel(assistant, space.completion_models),
-      // The personal space lists only the models that meet its owner's level.
+      completionModel,
+      // The model the assistant answers with, after the policy, is the one checked:
+      // the personal space lists only the models that meet its owner's level.
       modelBelowLevel:
         space.personal &&
         space.security_classification != null &&
-        assistant.completion_model != null &&
-        !space.completion_models.some((model) => model.id === assistant.completion_model?.id)
+        completionModel != null &&
+        !space.completion_models.some((model) => model.id === completionModel.id)
     };
   } else if (type === "default-assistant" || !partnerId) {
     const assistant = space.default_assistant;
