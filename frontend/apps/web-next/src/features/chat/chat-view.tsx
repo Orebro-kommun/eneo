@@ -733,9 +733,9 @@ function ConversationView({
     };
   }
 
-  // In the personal space the user's level is what leaves no model to answer with.
+  // Only when the user's level leaves no model at all is the level the reason.
   const noModelMessage =
-    partner.personalSpace && partner.securityClassification
+    partner.levelLeavesNoModel && partner.securityClassification
       ? t("security_level_no_model", { level: partner.securityClassification })
       : t("no_completion_model_description");
 

@@ -779,7 +779,8 @@ describe("ChatView with nobody to answer", () => {
           ...partner,
           completionModel: null,
           personalSpace: true,
-          securityClassification: "Konfidentiell"
+          securityClassification: "Konfidentiell",
+          levelLeavesNoModel: true
         }}
       />
     );
@@ -789,6 +790,28 @@ describe("ChatView with nobody to answer", () => {
         "Ingen AI-modell klarar din säkerhetsnivå (Konfidentiell). Kontakta din administratör."
       )
     ).toBeTruthy();
+  });
+
+  it("does not blame the security level for an assistant without a chosen model", () => {
+    spies.mode = "answer";
+    renderInApp(
+      <Harness
+        chatPartner={{
+          ...partner,
+          completionModel: null,
+          personalSpace: true,
+          securityClassification: "Konfidentiell",
+          levelLeavesNoModel: false
+        }}
+      />
+    );
+
+    expect(
+      screen.getByText(
+        "Ingen AI-modell tillgänglig. Kontakta din administratör för att aktivera modeller."
+      )
+    ).toBeTruthy();
+    expect(screen.queryByText(/klarar din säkerhetsnivå/)).toBeNull();
   });
 
   it.each([
