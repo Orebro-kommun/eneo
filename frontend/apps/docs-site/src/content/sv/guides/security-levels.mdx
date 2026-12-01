@@ -1,6 +1,6 @@
 ---
 title: Säkerhetsnivå för användare
-translationSource: guides/security-levels.mdx@728929d9c097
+translationSource: guides/security-levels.mdx@80abb6915c45
 ---
 
 # Säkerhetsnivå för användare
@@ -12,9 +12,10 @@ En säkerhetsnivå avgör vilka AI-modeller en person får använda i sitt eget 
 Utan nivå kan en person använda alla modeller i sin personliga yta och skapa delade ytor utan klassificering. Med en nivå går det inte längre.
 
 <Callout type="info">
-  Inställningarna i den här guiden finns i React-gränssnittet (web-next). Inget
-  ändras vid uppgradering: alla nivåer är tomma tills en administratör sätter
-  en.
+  Inställningarna i den här guiden finns i React-gränssnittet (web-next).
+  Reglerna gäller i båda gränssnitten och via API:t. Alla nivåer är tomma efter
+  en uppgradering, så inget ändras för en person förrän en administratör sätter
+  en. En regel gäller från uppgraderingen: se [Tjänstenycklar](#service-keys).
 </Callout>
 
 ## Var en nivå gäller
@@ -29,6 +30,12 @@ En persons nivå gäller utanför delade ytor:
 Inne i en delad yta gäller ytans egen klassificering. En medlem med högre nivå kan arbeta där med de modeller ytan tillåter.
 
 Organisationens administratörer är undantagna från reglerna om delade ytor, så att de alltid kan rätta en yta. Deras egen personliga yta följer ändå deras nivå.
+
+## Tjänstenycklar [#service-keys]
+
+En tjänstenyckel hör inte till någon person och har därför ingen nivå. En tjänstenyckel som får redigera en delad yta kan höja ytans klassificering, men inte sänka den eller ta bort den. Anropet nekas med koden `service_key_lowers_space_security_level`.
+
+Regeln gäller så snart ni har uppgraderat, även när ingen nivå är satt. En integration som sänker en ytas klassificering med en tjänstenyckel måste använda en persons konto i stället.
 
 ## Så får en person sin nivå
 
@@ -52,11 +59,11 @@ Prova sedan nivån på en liten grupp innan ni sätter en standardnivå för all
 
 ## Sätt standardnivån
 
-1. Gå till **Admin → Säkerhetsklassificeringar**. Klassificering måste vara aktiverad.
+1. Gå till **Admin → Säkerhetsklassificeringar**.
 2. Välj en nivå under **Standardnivå för användare**.
 3. Läs förhandsvisningen och bekräfta.
 
-Välj **Ingen standardnivå** för att ta bort den.
+Välj **Ingen standardnivå** för att ta bort den. Allt som nekades medan nivån gällde fungerar igen, även konversationer som redan var påbörjade.
 
 ## Sätt en nivå på en användargrupp
 
@@ -65,6 +72,8 @@ Välj **Ingen standardnivå** för att ta bort den.
 3. Välj en nivå, läs förhandsvisningen och spara.
 
 Alla grupper kan ha en nivå, även grupper som provisioneras via SCIM. Nivån ägs av Eneo: en uppdatering av gruppen från er identitetsleverantör ändrar den inte. Tar identitetsleverantören bort en grupp och skapar en med nytt namn har den nya gruppen ingen nivå, och medlemmarna hamnar på standardnivån tills ni sätter en.
+
+En gruppnivå sparas även när ingen språkmodell klarar den. Förhandsvisningen varnar, och medlemmarna har då ingen modell att välja i sin personliga yta förrän ni klassar en modell på den nivån. En standardnivå i samma läge nekas.
 
 ## Läs förhandsvisningen
 
@@ -89,13 +98,15 @@ En nivå ändrar aldrig en befintlig delad yta. Under **Delade ytor under standa
 ## Vad användarna märker
 
 - Den personliga ytan visar sin nivå bredvid ytans namn.
-- Modeller under nivån erbjuds inte. Den personliga assistenten byter själv till en modell som klarar nivån.
+- Modeller under nivån erbjuds inte. Den personliga assistenten byter själv till en modell som klarar nivån. Finns ingen sådan modell kan den inte svara, och säger det.
 - Att fråga en assistent, eller köra en app eller en tjänst, vars modell ligger under nivån nekas med ett meddelande som säger det. Personen väljer en annan modell i assistentens inställningar.
-- I en ytas inställningar går det inte att välja klassificeringar under den egna nivån.
+- En påbörjad konversation följer samma regel: nästa fråga nekas om assistentens modell ligger under nivån. Tidigare meddelanden finns kvar.
+- Delade ytor fungerar som förut. En persons nivå ändrar inte vilka modeller en delad yta erbjuder eller vem som kan fråga dess assistenter.
+- I en ytas inställningar går det inte att välja klassificeringar under den egna nivån. Organisationens administratörer kan välja alla.
 
 ## Stänga av klassificering
 
-Om ni inaktiverar säkerhetsklassificeringar slutar nivåerna att gälla. Värdena sparas och gäller igen när ni aktiverar klassificeringarna.
+Om ni inaktiverar säkerhetsklassificeringar slutar nivåerna att gälla. Värdena sparas och gäller igen när ni aktiverar klassificeringarna. Det gäller också en nivå som sparas medan klassificeringarna är inaktiverade: den har ingen verkan förrän ni aktiverar dem, och då gäller den alla på en gång. Kontrollera standardnivån och gruppernas nivåer innan ni aktiverar klassificeringarna.
 
 En klassificering som används som standardnivå eller av en användargrupp kan inte tas bort förrän ni har tagit bort den där.
 
