@@ -122,3 +122,11 @@ def test_an_app_or_service_model_below_the_owners_level_is_refused_with_the_reas
         SecurityClassificationMismatchException, match="your security level"
     ):
         space.check_personal_level(_model(HIGH), _model(LOW))
+
+
+def test_a_model_the_organisation_can_no_longer_use_is_refused_as_unavailable():
+    space = _space(personal=True, floor=HIGH, models=[_model(HIGH)])
+    removed = MagicMock(id=uuid4(), can_access=False, security_classification=None)
+
+    with pytest.raises(ModelNotAvailableException, match="not available"):
+        space.can_ask_assistant(_assistant(removed))
