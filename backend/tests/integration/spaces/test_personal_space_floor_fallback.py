@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 import pytest
 import sqlalchemy as sa
 
+from eneo.database.tables.ai_models_table import EmbeddingModels
 from eneo.database.tables.app_table import Apps
 from eneo.database.tables.assistant_table import Assistants
 from eneo.database.tables.security_classifications_table import SecurityClassification
@@ -164,3 +165,82 @@ async def test_a_new_personal_app_does_not_fall_back_to_a_model_below_the_level(
             .where(Apps.space_id == UUID(space_id))
         )
     assert stored == 0
+
+
+async def _level(db_container, admin_user) -> UUID:
+    async with db_container() as container:
+        return await container.session().scalar(
+            sa.select(Tenants.default_user_security_classification_id).where(
+                Tenants.id == admin_user.tenant_id
+            )
+        )
+
+
+async def _create_collection(client, admin_headers):
+    personal = await client.get("/api/v1/spaces/type/personal/", headers=admin_headers)
+    return await client.post(
+        f"/api/v1/spaces/{personal.json()['id']}/knowledge/groups/",
+        headers=admin_headers,
+        json={"name": "documents"},
+    )
+
+
+async def _usable_embedding_model(
+    db_container, admin_user, embedding_model_factory, name, level=None
+):
+    """The id of an embedding model the organisation can use."""
+    async with db_container() as container:
+        session = container.session()
+        provider_id = await session.scalar(
+            sa.select(EmbeddingModels.provider_id).where(
+                EmbeddingModels.tenant_id == admin_user.tenant_id,
+                EmbeddingModels.provider_id.is_not(None),
+            )
+        )
+        model = await embedding_model_factory(
+            session,
+            name,
+            tenant_id=admin_user.tenant_id,
+            provider_id=provider_id,
+            is_enabled=True,
+            security_classification_id=level,
+        )
+        return model.id
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_a_new_personal_collection_gets_an_embedding_model_that_meets_the_level(
+    client, admin_headers, db_container, admin_user, models, embedding_model_factory
+):
+    meets = await _usable_embedding_model(
+        db_container,
+        admin_user,
+        embedding_model_factory,
+        "meets",
+        await _level(db_container, admin_user),
+    )
+    # The organisation's newest embedding model has no classification.
+    await _usable_embedding_model(
+        db_container, admin_user, embedding_model_factory, "newest"
+    )
+
+    response = await _create_collection(client, admin_headers)
+
+    assert response.status_code == 201, response.text
+    assert response.json()["embedding_model"]["id"] == str(meets)
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_a_new_personal_collection_is_refused_when_no_embedding_model_meets_the_level(
+    client, admin_headers, models
+):
+    # The tenant fixture's embedding model has no classification.
+    response = await _create_collection(client, admin_headers)
+
+    assert response.status_code == 400, response.text
+    assert (
+        response.json()["eneo_error_code"]
+        == ErrorCodes.SECURITY_CLASSIFICATION_MISMATCH
+    )

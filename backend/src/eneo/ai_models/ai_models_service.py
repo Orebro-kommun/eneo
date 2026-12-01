@@ -129,8 +129,10 @@ class AIModelsService:
             can_access=can_access,
         )
 
-    async def get_latest_available_embedding_model(self):
-        models = await self.get_embedding_models()
+    async def get_latest_available_embedding_model(
+        self, id_list: list[UUID] | None = None
+    ):
+        models = await self.get_embedding_models(id_list=id_list)
 
         return self._get_latest_available_model(models)
 

@@ -14,7 +14,11 @@ from eneo.groups_legacy.api.group_models import (
 )
 from eneo.groups_legacy.group_repo import GroupRepository
 from eneo.info_blobs.info_blob_repo import InfoBlobRepository
-from eneo.main.exceptions import BadRequestException, UnauthorizedException
+from eneo.main.exceptions import (
+    BadRequestException,
+    SecurityClassificationMismatchException,
+    UnauthorizedException,
+)
 from eneo.roles.permissions import Permission, validate_permissions
 from eneo.spaces.space_service import SpaceService
 from eneo.tenants.tenant_repo import TenantRepository
@@ -88,9 +92,25 @@ class GroupService:
 
         if embedding_model_id is None:
             if space.is_personal():
-                embedding_model = (
-                    await self.ai_models_service.get_latest_available_embedding_model()
+                # With a level, the space lists only the models that meet it.
+                floor = space.security_classification
+                allowed = (
+                    None
+                    if floor is None
+                    else [model.id for model in space.embedding_models]
                 )
+                embedding_model = (
+                    None
+                    if allowed == []
+                    else await self.ai_models_service.get_latest_available_embedding_model(
+                        id_list=allowed
+                    )
+                )
+                if embedding_model is None and floor is not None:
+                    raise SecurityClassificationMismatchException(
+                        "No embedding model meets your security level. "
+                        "Please contact your administrator."
+                    )
             else:
                 embedding_model = space.get_latest_embedding_model()
             if embedding_model is None:
