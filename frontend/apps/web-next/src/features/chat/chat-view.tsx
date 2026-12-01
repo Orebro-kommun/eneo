@@ -738,11 +738,14 @@ function ConversationView({
     partner.levelLeavesNoModel && partner.securityClassification
       ? t("security_level_no_model", { level: partner.securityClassification })
       : t("no_completion_model_description");
-  const cannotAnswerMessage = partner.modelBelowLevel
-    ? t("security_level_assistant_model_below", { level: partner.securityClassification ?? "" })
-    : partnerCannotAnswer(partner)
-      ? noModelMessage
-      : null;
+  // With no model left to choose, another model is not the way out.
+  const cannotAnswerMessage = partner.levelLeavesNoModel
+    ? noModelMessage
+    : partner.modelBelowLevel
+      ? t("security_level_assistant_model_below", { level: partner.securityClassification ?? "" })
+      : partnerCannotAnswer(partner)
+        ? noModelMessage
+        : null;
 
   /**
    * Sends a question; `resendFiles` repeats a failed question's attachments
