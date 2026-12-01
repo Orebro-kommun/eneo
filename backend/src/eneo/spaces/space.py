@@ -531,10 +531,19 @@ class Space:
         floor = self.security_classification
         if not self.is_personal() or floor is None:
             return
-        if any(
-            model is not None and floor.is_greater_than(model.security_classification)
+        below = [
+            model
             for model in models
-        ):
+            if model is not None
+            and floor.is_greater_than(model.security_classification)
+        ]
+        # A model that is switched off or gone is refused for that reason.
+        if any(not model.can_access for model in below):
+            raise ModelNotAvailableException(
+                "The selected AI model is not available in this space. "
+                "Please choose a different model or contact your administrator."
+            )
+        if below:
             raise SecurityClassificationMismatchException(
                 "The selected AI model does not meet your security level. "
                 "Please choose a different model or contact your administrator."
