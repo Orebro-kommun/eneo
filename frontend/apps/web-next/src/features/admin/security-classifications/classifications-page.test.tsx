@@ -15,9 +15,10 @@ const impact = {
   knowledge_sources: 0,
   completion_models: 2,
   embedding_models: 1,
-  transcription_models: 0
+  transcription_models: 0,
+  in_effect: true
 };
-const state = vi.hoisted(() => ({ defaultLevel: null as string | null }));
+const state = vi.hoisted(() => ({ defaultLevel: null as string | null, enabled: true }));
 const toast = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn(),
@@ -59,6 +60,7 @@ afterEach(() => {
   put.mockReset();
   toast.error.mockReset();
   state.defaultLevel = null;
+  state.enabled = true;
 });
 
 async function chooseDefaultLevel(name: string) {
@@ -205,6 +207,19 @@ describe("SecurityClassificationsPage", () => {
     expect(impactRequest).toHaveBeenCalledWith({
       params: { query: { security_classification_id: "c2", user_group_id: undefined } }
     });
+  });
+
+  it("says when the level waits for classification to be turned on", async () => {
+    state.enabled = false;
+    impactRequest.mockImplementation(() =>
+      Promise.resolve({ data: { ...impact, in_effect: false }, response: new Response("{}") })
+    );
+    renderInApp(<SecurityClassificationsPage />);
+
+    const dialog = await chooseDefaultLevel("Klass 2 · Intern");
+
+    expect(await within(dialog).findByText(/Säkerhetsklassificering är inaktiverad/)).toBeTruthy();
+    expect(within(dialog).getByText("12 användare får ändrad säkerhetsnivå.")).toBeTruthy();
   });
 
   it("warns when no model meets the chosen default level", async () => {

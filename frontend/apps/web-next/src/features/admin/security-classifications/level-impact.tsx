@@ -58,6 +58,13 @@ export function LevelImpact({
         const stopped = RESOURCES.filter(([field]) => data[field] > 0);
         return (
           <div className="flex flex-col gap-2 text-sm">
+            {data.in_effect ? null : (
+              <Banner
+                status="info"
+                collapsible={false}
+                title={t("security_level_impact_not_in_effect")}
+              />
+            )}
             {classificationId !== null && data.completion_models === 0 ? (
               <Banner
                 status="warning"

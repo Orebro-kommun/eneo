@@ -338,6 +338,21 @@ async def test_clearing_the_default_changes_every_user_and_stops_nothing(
     assert impact["knowledge_sources"] == 0
 
 
+async def test_the_preview_says_when_the_level_is_not_yet_in_effect(
+    client, admin_headers, db_container, admin_user, world
+):
+    await _personal_resources(client, admin_headers, db_container, world)
+
+    disabled = await _impact(client, admin_headers, world["high_level"])
+    await _set_default(db_container, admin_user.tenant_id, None)
+    enabled = await _impact(client, admin_headers, world["high_level"])
+
+    assert (disabled.pop("in_effect"), enabled.pop("in_effect")) == (False, True)
+    # The counts show what changes once classification is on.
+    assert disabled == enabled
+    assert disabled["affected_users"] == world["users"]
+
+
 async def test_an_unknown_group_or_classification_is_not_found(
     client, admin_headers, world
 ):

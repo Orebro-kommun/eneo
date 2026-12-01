@@ -41,6 +41,7 @@ class SecurityLevelImpact:
     completion_models: int
     embedding_models: int
     transcription_models: int
+    in_effect: bool
 
 
 def _usable(models: Sequence[_Model], level: "SecurityClassification | None") -> int:
@@ -97,6 +98,8 @@ class SecurityLevelImpactService:
         )
         return SecurityLevelImpact(
             **counts,
+            # Saved while classification is off, a level waits until it is on.
+            in_effect=self.user.tenant.security_enabled,
             completion_models=await self.usable_completion_models(level),
             embedding_models=_usable(
                 await self.embedding_model_crud_service.get_embedding_models(), level
