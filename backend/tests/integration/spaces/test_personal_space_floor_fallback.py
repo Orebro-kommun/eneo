@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 import pytest
 import sqlalchemy as sa
 
+from eneo.database.tables.app_table import Apps
 from eneo.database.tables.assistant_table import Assistants
 from eneo.database.tables.security_classifications_table import SecurityClassification
 from eneo.database.tables.tenant_table import Tenants
@@ -131,3 +132,35 @@ async def test_asking_a_personal_assistant_below_the_level_says_why(
         response.json()["eneo_error_code"]
         == ErrorCodes.SECURITY_CLASSIFICATION_MISMATCH
     )
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_a_new_personal_app_does_not_fall_back_to_a_model_below_the_level(
+    client, admin_headers, db_container, models, transcription_model_factory
+):
+    # No transcription model meets the level, so the organisation's default is
+    # the only one left to fall back to.
+    async with db_container() as container:
+        await transcription_model_factory(container.session(), "transcribe")
+    personal = await client.get("/api/v1/spaces/type/personal/", headers=admin_headers)
+    space_id = personal.json()["id"]
+
+    response = await client.post(
+        f"/api/v1/spaces/{space_id}/applications/apps/",
+        headers=admin_headers,
+        json={"name": "app"},
+    )
+
+    assert response.status_code == 400, response.text
+    assert (
+        response.json()["eneo_error_code"]
+        == ErrorCodes.SECURITY_CLASSIFICATION_MISMATCH
+    )
+    async with db_container() as container:
+        stored = await container.session().scalar(
+            sa.select(sa.func.count())
+            .select_from(Apps)
+            .where(Apps.space_id == UUID(space_id))
+        )
+    assert stored == 0

@@ -266,6 +266,8 @@ class AppService:
 
         completion_model = await self.get_completion_model(space=space)
         transcription_model = await self.get_transcription_model(space=space)
+        # The fallbacks read the organisation's defaults, outside the space's floor.
+        space.check_personal_level(completion_model, transcription_model)
 
         if not template_data:
             app = self.factory.create_app(
