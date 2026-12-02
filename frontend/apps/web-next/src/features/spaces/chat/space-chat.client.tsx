@@ -221,8 +221,21 @@ export function SpaceChat() {
   const spaceInfo = {
     spaceName,
     personalSpace: space.personal,
-    securityClassification: space.security_classification?.name ?? null
+    securityClassification: space.security_classification?.name ?? null,
+    // A personal space lists only the models that meet its owner's level.
+    levelLeavesNoModel:
+      space.personal &&
+      space.security_classification != null &&
+      space.completion_models.length === 0
   };
+
+  // The model a partner answers with, after the policy, is the one checked:
+  // the personal space lists only the models that meet its owner's level.
+  const belowLevel = (model: ChatPartner["completionModel"]) =>
+    space.personal &&
+    space.security_classification != null &&
+    model != null &&
+    !space.completion_models.some((candidate) => candidate.id === model.id);
 
   let partner: ChatPartner | null = null;
   if (type === "group-chat" && groupChatQuery.data) {
@@ -247,6 +260,7 @@ export function SpaceChat() {
     };
   } else if (type === "assistant" && assistantQuery.data) {
     const assistant = assistantQuery.data;
+    const completionModel = partnerCompletionModel(assistant, space.completion_models);
     partner = {
       type: "assistant",
       id: assistant.id,
@@ -264,7 +278,8 @@ export function SpaceChat() {
       enabledCapabilities: assistant.enabled_capabilities,
       availableCapabilities: assistant.available_capabilities,
       effectiveConfig: assistant.effective_config ?? null,
-      completionModel: partnerCompletionModel(assistant, space.completion_models)
+      completionModel,
+      modelBelowLevel: belowLevel(completionModel)
     };
   } else if (type === "default-assistant" || !partnerId) {
     const assistant = space.default_assistant;
@@ -285,6 +300,7 @@ export function SpaceChat() {
         availableCapabilities: assistant.available_capabilities,
         effectiveConfig: assistant.effective_config ?? null,
         completionModel: defaultModel,
+        modelBelowLevel: belowLevel(defaultModel),
         preflightRevision: JSON.stringify([
           defaultModel?.id ?? null,
           personalConfiguration.dataUpdatedAt
