@@ -3,7 +3,7 @@
 from typing import Optional, Union
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from eneo.main.models import NOT_PROVIDED, BaseResponse, ModelId, NotProvided
 from eneo.security_classifications.domain.entities.security_classification import (
@@ -116,6 +116,43 @@ class DefaultUserClassificationRequest(BaseModel):
 
 class DefaultUserClassificationResponse(BaseModel):
     default_user_security_classification_id: Optional[UUID]
+
+
+class SpaceBelowDefaultLevel(BaseModel):
+    id: UUID
+    name: str
+    security_classification_id: Optional[UUID]
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class SpacesBelowDefaultLevelResponse(BaseModel):
+    items: list[SpaceBelowDefaultLevel]
+
+
+class SecurityLevelImpactPublic(BaseModel):
+    """What changes if a level is saved on a user group or as the default."""
+
+    affected_users: int = Field(description="Users whose level would change")
+    assistants: int = Field(
+        description="Personal assistants whose model would fall below the level"
+    )
+    apps: int
+    services: int
+    knowledge_sources: int
+    completion_models: int = Field(
+        description="Available completion models that meet the level"
+    )
+    embedding_models: int
+    transcription_models: int
+    in_effect: bool = Field(
+        description=(
+            "False while security classification is disabled: the level is "
+            "saved, and the counts show what changes once it is enabled"
+        )
+    )
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 class SecurityClassificationResponse(SecurityEnableResponse):

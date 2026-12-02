@@ -6477,6 +6477,46 @@ export interface paths {
     patch: operations["update_security_classification_levels_api_v1_security_classifications__patch"];
     trace?: never;
   };
+  "/api/v1/security-classifications/level-impact/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Preview Security Level Impact
+     * @description What would change if the classification were saved as the level of a user group, or as the default user level when no group is given. Leave the classification out to preview clearing the level.
+     */
+    get: operations["preview_security_level_impact_api_v1_security_classifications_level_impact__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/security-classifications/spaces-below-default/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Spaces Below Default Level
+     * @description Shared spaces whose classification is below the default user level, or that have none. Empty when no default level is set.
+     */
+    get: operations["list_spaces_below_default_level_api_v1_security_classifications_spaces_below_default__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/security-classifications/{id}/": {
     parameters: {
       query?: never;
@@ -21889,6 +21929,42 @@ export interface components {
        */
       security_enabled: boolean;
     };
+    /**
+     * SecurityLevelImpactPublic
+     * @description What changes if a level is saved on a user group or as the default.
+     */
+    SecurityLevelImpactPublic: {
+      /**
+       * Affected Users
+       * @description Users whose level would change
+       */
+      affected_users: number;
+      /**
+       * Assistants
+       * @description Personal assistants whose model would fall below the level
+       */
+      assistants: number;
+      /** Apps */
+      apps: number;
+      /** Services */
+      services: number;
+      /** Knowledge Sources */
+      knowledge_sources: number;
+      /**
+       * Completion Models
+       * @description Available completion models that meet the level
+       */
+      completion_models: number;
+      /** Embedding Models */
+      embedding_models: number;
+      /** Transcription Models */
+      transcription_models: number;
+      /**
+       * In Effect
+       * @description False while security classification is disabled: the level is saved, and the counts show what changes once it is enabled
+       */
+      in_effect: boolean;
+    };
     /** SemanticSearchRequest */
     SemanticSearchRequest: {
       /** Search String */
@@ -23557,6 +23633,18 @@ export interface components {
        */
       kind?: "text" | "choice" | "date" | "number" | "boolean" | "url";
     };
+    /** SpaceBelowDefaultLevel */
+    SpaceBelowDefaultLevel: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /** Security Classification Id */
+      security_classification_id: string | null;
+    };
     /** SpaceDashboard */
     SpaceDashboard: {
       /**
@@ -23736,6 +23824,11 @@ export interface components {
       default_assistant?: components["schemas"]["DefaultAssistant"] | null;
       /** Data Retention Days */
       data_retention_days?: number | null;
+    };
+    /** SpacesBelowDefaultLevelResponse */
+    SpacesBelowDefaultLevelResponse: {
+      /** Items */
+      items: components["schemas"]["SpaceBelowDefaultLevel"][];
     };
     /**
      * StartRunRequest
@@ -25782,6 +25875,7 @@ export interface components {
        * @default false
        */
       password_change_required?: boolean;
+      effective_security_level: components["schemas"]["EffectiveSecurityLevelPublic"];
       /** Roles */
       roles: components["schemas"]["RolePublic"][];
       /** User Groups */
@@ -26118,6 +26212,7 @@ export interface components {
        * @default false
        */
       password_change_required?: boolean;
+      effective_security_level: components["schemas"]["EffectiveSecurityLevelPublic"];
       /** Roles */
       roles: components["schemas"]["RolePublic"][];
       /** User Groups */
@@ -26182,6 +26277,7 @@ export interface components {
        * @default false
        */
       password_change_required?: boolean;
+      effective_security_level: components["schemas"]["EffectiveSecurityLevelPublic"];
       /** Roles */
       roles: components["schemas"]["RolePublic"][];
       /** User Groups */
@@ -51528,6 +51624,85 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  preview_security_level_impact_api_v1_security_classifications_level_impact__get: {
+    parameters: {
+      query?: {
+        security_classification_id?: string | null;
+        user_group_id?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SecurityLevelImpactPublic"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GeneralError"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GeneralError"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_spaces_below_default_level_api_v1_security_classifications_spaces_below_default__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SpacesBelowDefaultLevelResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GeneralError"];
         };
       };
     };

@@ -279,7 +279,8 @@ const ERROR_REASON_MESSAGE_KEYS = new Map<string, string>([
   ["provider_model_not_found", "provider_failure_model_not_found"],
   ["provider_rejected_request", "provider_failure_rejected_request"],
   ["provider_error", "eneo_error_9010"],
-  ["stream_error", "chat_answer_failed_internal"]
+  ["stream_error", "chat_answer_failed_internal"],
+  ["default_level_without_model", "security_level_default_without_model"]
 ]);
 
 export function getErrorMessageForReason(
