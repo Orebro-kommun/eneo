@@ -145,6 +145,8 @@ GET /api/v1/roles/permissions/
 GET /api/v1/roles/templates/
 GET /api/v1/roles/{role_id}/
 GET /api/v1/security-classifications/
+GET /api/v1/security-classifications/level-impact/
+GET /api/v1/security-classifications/spaces-below-default/
 GET /api/v1/security-classifications/{id}/
 GET /api/v1/services/
 GET /api/v1/services/{id}/

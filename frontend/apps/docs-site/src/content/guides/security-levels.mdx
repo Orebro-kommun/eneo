@@ -1,0 +1,110 @@
+# Security Levels for Users
+
+import { Callout } from "nextra/components";
+
+A security level decides which AI models a person may use for their own work. It builds on the security classifications you already have: the level is one of your classifications, and a person with a level can only use models and MCP servers classified at that level or higher.
+
+Without a level, a person can use every model in their personal space and can create shared spaces without a classification. With a level, that is no longer possible.
+
+<Callout type="info">
+  The settings in this guide are in the React interface (web-next). The rules
+  apply in both interfaces and through the API. All levels are empty after an
+  upgrade, so nothing changes for a person until an administrator sets one. One
+  rule applies from the upgrade: see [Service keys](#service-keys).
+</Callout>
+
+## Where a level applies
+
+A person's level applies outside shared spaces:
+
+- **The personal space.** Personal chat, and the person's own assistants, apps, services and knowledge sources, only offer and use models that meet the level.
+- **New shared spaces.** A shared space starts at its creator's level, with only the models that meet it.
+- **Changing a shared space.** A space administrator cannot set the space's classification below their own level. They can raise it.
+- **Moving an assistant** out of the personal space to a shared space below the person's level is refused.
+
+Inside a shared space, the space's own classification governs. A member with a higher level can work there with the models the space allows.
+
+Organisation administrators are exempt from the rules about shared spaces, so they can always correct a space. Their own personal space still follows their level.
+
+## Service keys [#service-keys]
+
+A service key belongs to no person, so it has no level. A service key with permission to edit a shared space can raise the space's classification, but it cannot lower it or remove it. The request is refused with the code `service_key_lowers_space_security_level`.
+
+This rule applies as soon as you upgrade, also when no level is set. An integration that lowers a space's classification with a service key must use a person's account instead.
+
+## How a person gets a level
+
+1. **From a user group.** If the person is a member of one or more groups that have a level, the strictest of them applies.
+2. **From the organisation's default level**, if no group gives one.
+3. **Otherwise the person has no level.**
+
+The default level is a fallback, not a minimum: a group may have a lower level than the default, and then the group's level applies to its members.
+
+A change takes effect at once. When a person is added to or removed from a group, their personal space follows at the next request. Shared spaces they created keep their classification.
+
+## Before you start
+
+Classify your models and MCP servers first. This is the step that matters most:
+
+- A model **without a classification** is blocked for everyone who has a level.
+- Without a classified **embedding model**, knowledge sources in personal spaces stop working.
+- A default level cannot be saved if no available completion model meets it.
+
+Then try the level on a small group before you set a default for everyone.
+
+## Set the default level
+
+1. Go to **Admin → Security classifications**.
+2. Choose a level under **Default level for users**.
+3. Read the preview and confirm.
+
+Choose **No default level** to remove it. Everything that was refused while the level applied works again, including conversations that were already started.
+
+## Set a level on a user group
+
+1. Go to **Admin → User groups**.
+2. Open the group's menu and choose **Security level**.
+3. Choose a level, read the preview and save.
+
+Every group can have a level, including groups provisioned through SCIM. The level belongs to Eneo: an update of the group from your identity provider does not change it. If the identity provider deletes a group and creates one with a new name, the new group has no level, and its members fall back to the default level until you set one.
+
+A group level is saved also when no language model meets it. The preview warns you, and the members then have no model to choose in their personal space until you classify a model at that level. A default level in the same situation is refused.
+
+## Read the preview
+
+Before a level is saved, Eneo shows what it changes:
+
+- how many models meet the level, with a warning when no completion model does;
+- how many users get a changed level;
+- how many of their personal assistants, apps, services and knowledge sources stop working because their model does not meet the level.
+
+Personal apps and services that are called through the API are counted too. They stop working like the rest.
+
+The preview does not count MCP servers.
+
+## Find existing shared spaces below the default
+
+Setting a level never changes an existing shared space. Under **Shared spaces below the default level** on the same page, you see the shared spaces that have a lower classification than the default level, or none. Open a space from the list to change its classification.
+
+## See a user's level
+
+Open a user under **Admin → Users**. The editor shows the user's level and whether it comes from a user group or the organisation's default.
+
+## What users notice
+
+- Their personal space shows its level next to the space name.
+- Models below the level are not offered. The personal assistant moves to a model that meets the level by itself. When no model meets the level, it cannot answer and says so.
+- Asking an assistant, or running an app or a service, whose model is below the level is refused with a message that says so. The person chooses another model in the assistant's settings.
+- A conversation that is already started follows the same rule: the next question is refused if the assistant's model is below the level. Earlier messages stay.
+- Shared spaces work as before. A person's level does not change which models a shared space offers or who can ask its assistants.
+- In a space's settings, classifications below the person's own level cannot be chosen. The organisation's administrators can choose all of them.
+
+## Turning classification off
+
+If you disable security classifications, levels stop applying. The values are kept and apply again when you enable classifications. This also holds for a level that is saved while classifications are disabled: it has no effect until you enable them, and then it applies to everyone at once. Check the default level and the group levels before you enable classifications.
+
+A classification that is used as the default level or by a user group cannot be deleted until you have removed it there.
+
+## Audit log
+
+Changes of the default level and of a group's level are written to the audit log, with the old and the new value.

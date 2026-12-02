@@ -1,8 +1,12 @@
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, cast
 from uuid import UUID
 
 from eneo.groups_legacy.group_service import GroupService
-from eneo.main.exceptions import BadRequestException, UnauthorizedException
+from eneo.main.exceptions import (
+    BadRequestException,
+    SecurityClassificationMismatchException,
+    UnauthorizedException,
+)
 from eneo.main.models import ResourcePermission
 from eneo.questions.questions_repo import QuestionRepository
 from eneo.roles.permissions import Permission, validate_permissions
@@ -182,6 +186,18 @@ class ServiceService:
     async def get_runnable_service(self, service_id: UUID) -> Service:
         service, space, _permissions = await self._get_service_and_space(service_id)
 
+        space.check_personal_level(service.completion_model)
+        # The service searches its collections with their embedding models.
+        if (
+            space.is_personal()
+            and space.security_classification is not None
+            # The space builds a service's groups as its collections.
+            and not space.can_use_knowledge(cast("list[Any]", service.groups))
+        ):
+            raise SecurityClassificationMismatchException(
+                "A knowledge source of this service uses an embedding model that "
+                "does not meet your security level."
+            )
         if not space.can_use_service(service):
             raise UnauthorizedException(
                 "This service cannot be run in the current space configuration."

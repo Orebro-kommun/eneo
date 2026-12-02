@@ -91,6 +91,7 @@ afterEach(async () => {
     response: new Response()
   }));
   route.space.personal = false;
+  route.space.security_classification = null;
   route.space.completion_models = [];
   route.space.default_assistant = null;
   route.space.applications = null;
@@ -180,6 +181,75 @@ describe("SpaceChat", () => {
     expect(screen.getByText("Det gick inte att öppna chatten")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Försök igen" })).toBeNull();
     expect(api.GET).not.toHaveBeenCalled();
+  });
+
+  /** A personal assistant whose stored model is not among the models that meet the level. */
+  function renderPersonalPartner(effectiveConfig: object) {
+    route.space.personal = true;
+    route.space.security_classification = { name: "Medelhög" } as never;
+    route.space.completion_models = [reasoningModel] as never;
+    const queryClient = testQueryClient();
+    queryClient.setQueryData(["assistants", "partner-9"], {
+      ...personalSpace.default_assistant,
+      id: "partner-9",
+      name: "Avtalsgranskning",
+      completion_model: { id: "model-low", name: "small", nickname: "Small" },
+      effective_config: { ...personalSpace.default_assistant.effective_config, ...effectiveConfig },
+      groups: [],
+      websites: [],
+      integration_knowledge_list: []
+    });
+    renderInApp(<SpaceChat />, {
+      route: "/spaces/space-1/chat?type=assistant&id=partner-9",
+      queryClient
+    });
+  }
+  const belowLevel = /Assistentens modell klarar inte din säkerhetsnivå \(Medelhög\)/;
+
+  it("marks a personal assistant whose model is below the user's level", async () => {
+    renderPersonalPartner({});
+
+    expect(await screen.findByText(belowLevel)).toBeTruthy();
+  });
+
+  it("does not mark an assistant that the policy moves to a model that meets the level", async () => {
+    renderPersonalPartner({
+      models_enforced: true,
+      available_models: [reasoningModel],
+      default_model: reasoningModel
+    });
+
+    expect(await screen.findByRole("textbox")).toBeTruthy();
+    expect(screen.queryByText(belowLevel)).toBeNull();
+  });
+
+  /** The personal chat, with a level and the models that meet it. */
+  function renderPersonalChat(models: unknown[]) {
+    route.space.personal = true;
+    route.space.security_classification = { name: "Medelhög" } as never;
+    route.space.completion_models = models as never;
+    route.space.default_assistant = {
+      ...personalSpace.default_assistant,
+      completion_model: { id: "model-low", name: "small", nickname: "Small" }
+    };
+    renderRoute();
+  }
+
+  it("marks the personal assistant when its model is below the user's level", async () => {
+    renderPersonalChat([reasoningModel]);
+
+    expect(await screen.findByText(belowLevel)).toBeTruthy();
+  });
+
+  it("says that no model meets the level when the personal assistant kept its old model", async () => {
+    renderPersonalChat([]);
+
+    expect(
+      await screen.findByText(
+        "Ingen AI-modell klarar din säkerhetsnivå (Medelhög). Kontakta din administratör."
+      )
+    ).toBeTruthy();
+    expect(screen.queryByText(belowLevel)).toBeNull();
   });
 
   it.each(["assistant", "group-chat"])("projects insight_view from the loaded %s", async (type) => {

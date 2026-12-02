@@ -100,7 +100,8 @@ def _conversation_service(
         group_chat_service=group_chat_service,
         session_service=session_service,
         completion_service=completion_service,
-        space_service=space_service or MagicMock(),
+        space_service=space_service
+        or MagicMock(get_space=AsyncMock(return_value=MagicMock())),
         file_service=AsyncMock(),
     )
 

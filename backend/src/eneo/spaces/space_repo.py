@@ -90,6 +90,7 @@ from eneo.main.exceptions import (
 )
 from eneo.main.logging import get_logger
 from eneo.mcp_servers.domain.entities.mcp_server import GENERAL_PURPOSE
+from eneo.security_classifications.domain.effective_level import security_floor_for
 from eneo.spaces.api.space_models import SpaceGroupMember, SpaceMember, SpaceRoleValue
 from eneo.spaces.space import Space
 from eneo.spaces.space_applications_projection import SpaceApplicationsProjection
@@ -118,6 +119,9 @@ if TYPE_CHECKING:
     )
     from eneo.info_blobs.info_blob import InfoBlobInDB
     from eneo.mcp_servers.domain.entities.mcp_server import MCPServer
+    from eneo.security_classifications.domain.entities.security_classification import (
+        SecurityClassification,
+    )
     from eneo.transcription_models.domain.transcription_model_repo import (
         TranscriptionModelRepository,
     )
@@ -1158,6 +1162,23 @@ class SpaceRepository:
 
         return apps_db
 
+    async def _owner_floor(
+        self, owner_id: UUID | None
+    ) -> "SecurityClassification | None":
+        """The floor of a personal space is its owner's level, whoever loads it."""
+        if owner_id is None:
+            return None
+        owner: "UserInDB | None" = self.user
+        if owner_id != self.user.id:
+            from eneo.users.user_repo import UsersRepository
+
+            owner = await UsersRepository(self.session).get_user_by_id(
+                owner_id, with_deleted=True
+            )
+        if owner is None:
+            return None
+        return await security_floor_for(self.session, owner)
+
     async def _get_from_query(
         self,
         query: sa.Select[tuple[Spaces]],
@@ -1280,6 +1301,7 @@ class SpaceRepository:
             services_in_db=services,
             integration_knowledge_in_db=integration_knowledge_union,
             security_classification=entry_in_db.security_classification,
+            floor=await self._owner_floor(entry_in_db.user_id),
         )
         from eneo.mcp_servers.application.capability_resolver import (
             active_capability_providers,
@@ -1363,6 +1385,11 @@ class SpaceRepository:
                 tenant_id=space.tenant_id,
                 user_id=space.user_id,
                 tenant_space_id=space.tenant_space_id,
+                security_classification_id=(
+                    space.security_classification.id
+                    if space.security_classification
+                    else None
+                ),
             )
             .returning(Spaces)
         )
