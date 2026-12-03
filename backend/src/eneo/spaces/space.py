@@ -525,6 +525,32 @@ class Space:
 
         return True
 
+    def check_personal_level(
+        self, *models: "CompletionModel | TranscriptionModel | None"
+    ) -> None:
+        """Refuse, with the reason, a model below a personal space's owner's level."""
+        floor = self.security_classification
+        if not self.is_personal() or floor is None:
+            return
+        below = [
+            model
+            for model in models
+            if model is not None
+            and floor.is_greater_than(model.security_classification)
+        ]
+        # A model that is switched off or gone is refused for that reason.
+        if any(not model.can_access for model in below):
+            raise ModelNotAvailableException(
+                "The selected AI model is not available in this space. "
+                "Please choose a different model or contact your administrator."
+            )
+        if below:
+            raise SecurityClassificationMismatchException(
+                "The selected AI model does not meet your security level. "
+                "Please choose a different model or contact your administrator.",
+                code="model_below_user_security_level",
+            )
+
     def can_ask_assistant(
         self,
         assistant: "Assistant",
@@ -538,6 +564,7 @@ class Space:
                 "No AI model is configured for this assistant. "
                 "Please select a model in the assistant settings."
             )
+        self.check_personal_level(completion_model)
         if not self.is_completion_model_available(completion_model.id):
             raise ModelNotAvailableException(
                 "The selected AI model is not available in this space. "

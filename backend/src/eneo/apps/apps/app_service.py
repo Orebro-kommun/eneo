@@ -266,6 +266,8 @@ class AppService:
 
         completion_model = await self.get_completion_model(space=space)
         transcription_model = await self.get_transcription_model(space=space)
+        # The fallbacks read the organisation's defaults, outside the space's floor.
+        space.check_personal_level(completion_model, transcription_model)
 
         if not template_data:
             app = self.factory.create_app(
@@ -591,6 +593,10 @@ class AppService:
                 },
             )
 
+        space.check_personal_level(
+            app.completion_model,  # pyright: ignore[reportArgumentType] -- the domain model is loaded here, as in Space.can_run_app
+            app.transcription_model,
+        )
         if not space.can_run_app(app=app):
             raise UnauthorizedException(
                 "This app cannot be run in the current space configuration.",
