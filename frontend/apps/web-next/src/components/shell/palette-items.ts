@@ -45,6 +45,8 @@ export type PaletteData = {
 
 export type PalettePermissions = {
   canCreateSpace: boolean;
+  /** False at the standard level: no shared spaces and no Skapa yta (`shared-spaces`). */
+  showSharedSpaces: boolean;
   isAdmin: boolean;
   adminGroups: AdminNavGroup[];
 };
@@ -112,7 +114,7 @@ export function buildPaletteEntries(
     command: { type: "navigate", href: "/spaces/personal/overview" },
     visual: { type: "icon", icon: "personal" }
   });
-  for (const space of data.spaces ?? []) {
+  for (const space of permissions.showSharedSpaces ? (data.spaces ?? []) : []) {
     if (space.personal || space.organization) continue;
     entries.push({
       id: `space:${space.id}`,
@@ -190,7 +192,7 @@ export function buildPaletteEntries(
     command: { type: "navigate", href: "/dashboard" },
     visual: { type: "icon", icon: "conversation" }
   });
-  if (permissions.canCreateSpace) {
+  if (permissions.canCreateSpace && permissions.showSharedSpaces) {
     entries.push({
       id: "action:create-space",
       label: t("create_space"),

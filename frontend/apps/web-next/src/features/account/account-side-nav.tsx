@@ -5,6 +5,7 @@ import { EntityAvatar } from "@/components/composites/entity-avatar";
 import { useAppContext } from "@/components/providers/app-context";
 import { profileDisplayName, profileInitials } from "@/components/shell/profile-menu";
 import { usePathname } from "@/lib/navigation";
+import { useNavShown } from "@/features/onboarding/interface-level";
 import { useWhatsNew } from "@/features/whats-new/whats-new-provider";
 
 /** Pages that live under Mitt konto (its profile settings). */
@@ -12,6 +13,7 @@ const PROFILE_PAGES = [
   "/account",
   "/account/appearance",
   "/account/copy-format",
+  "/account/level",
   "/account/password"
 ];
 
@@ -38,12 +40,14 @@ export function AccountNavHeading() {
 /**
  * Svelte's AccountMenu: Mitt konto, Integrationer, API-nycklar and, when the
  * release notes are on, Nyheter (with its unseen dot). `/whats-new` is
- * Svelte's `/news`, which shows this sidebar too.
+ * Svelte's `/news`, which shows this sidebar too. The standard level leaves
+ * Integrationer and API-nycklar out.
  */
 export function AccountNavSections() {
   const t = useTranslations();
   const pathname = usePathname();
   const { enabled: whatsNewEnabled, hasUnseen } = useWhatsNew();
+  const navShown = useNavShown();
 
   return (
     <div className="flex flex-col gap-0.5">
@@ -53,18 +57,22 @@ export function AccountNavSections() {
         href="/account"
         isSelected={PROFILE_PAGES.includes(pathname)}
       />
-      <SideNavItem
-        label={t("integrations")}
-        icon={Link2}
-        href="/account/integrations"
-        isSelected={pathname.startsWith("/account/integrations")}
-      />
-      <SideNavItem
-        label={t("api_keys")}
-        icon={KeyRound}
-        href="/account/api-keys"
-        isSelected={pathname.startsWith("/account/api-keys")}
-      />
+      {navShown("integrations") && (
+        <SideNavItem
+          label={t("integrations")}
+          icon={Link2}
+          href="/account/integrations"
+          isSelected={pathname.startsWith("/account/integrations")}
+        />
+      )}
+      {navShown("api-keys") && (
+        <SideNavItem
+          label={t("api_keys")}
+          icon={KeyRound}
+          href="/account/api-keys"
+          isSelected={pathname.startsWith("/account/api-keys")}
+        />
+      )}
       {whatsNewEnabled && (
         <SideNavItem
           label={t("whats_new")}

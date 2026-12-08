@@ -11,6 +11,7 @@ import {
   LogOut,
   Plug,
   Shield,
+  SlidersHorizontal,
   Sparkles,
   SunMoon
 } from "lucide-react";
@@ -22,6 +23,12 @@ import { PageHeader } from "@/components/composites/page-header";
 import { useAppContext } from "@/components/providers/app-context";
 import { profileDisplayName, profileInitials } from "@/components/shell/profile-menu";
 import { THEMES } from "@/components/shell/theme-switcher";
+import {
+  useInterfaceLevel,
+  useLevelChoiceAvailable,
+  useNavShown
+} from "@/features/onboarding/interface-level";
+import { useInterfaceLevelLabel } from "@/features/onboarding/level-choice";
 import { useWhatsNew } from "@/features/whats-new/whats-new-provider";
 import { useMediaQuery } from "@astryxdesign/core/hooks";
 import { MOBILE_QUERY } from "@/lib/hooks/use-media-match";
@@ -61,6 +68,9 @@ function Konto() {
   const t = useTranslations();
   const { user, tenant, federationStatus, links, can } = useAppContext();
   const { enabled: whatsNewEnabled, hasUnseen } = useWhatsNew();
+  const navShown = useNavShown();
+  const levelChoice = useLevelChoiceAvailable();
+  const levelLabel = useInterfaceLevelLabel(useInterfaceLevel());
   const locale = useLocale();
   const { theme } = useTheme();
   const copyFormat = useCopyFormatLabel();
@@ -119,6 +129,14 @@ function Konto() {
             label={t("account_copy_format")}
             summary={copyFormat}
           />
+          {levelChoice ? (
+            <IndexRow
+              href="/account/level"
+              icon={SlidersHorizontal}
+              label={t("account_interface_level")}
+              summary={levelLabel}
+            />
+          ) : null}
         </IndexGroup>
         <IndexGroup title={t("account_security_group")}>
           <IndexRow
@@ -127,8 +145,12 @@ function Konto() {
             data-tour="account-password"
             label={t("change_password")}
           />
-          <IndexRow href="/account/api-keys" icon={KeyRound} label={t("my_api_keys")} />
-          <IndexRow href="/account/integrations" icon={Plug} label={t("integrations")} />
+          {navShown("api-keys") ? (
+            <IndexRow href="/account/api-keys" icon={KeyRound} label={t("my_api_keys")} />
+          ) : null}
+          {navShown("integrations") ? (
+            <IndexRow href="/account/integrations" icon={Plug} label={t("integrations")} />
+          ) : null}
         </IndexGroup>
         <IndexGroup title={t("eneo")}>
           {whatsNewEnabled ? (

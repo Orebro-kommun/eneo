@@ -64,10 +64,23 @@ const appContext = testAppContext({
   }
 });
 
-function show(space: Space) {
+function show(space: Space, context = appContext) {
   state.space = space;
-  return renderInApp(<SpaceOverview />, { appContext });
+  return renderInApp(<SpaceOverview />, { appContext: context });
 }
+
+/** Onboarding on and the standard level chosen: the personal space's apps are left out. */
+const standardLevel = testAppContext({
+  settings: { using_templates: true, onboarding_enabled: true },
+  onboarding: { level: "standard" }
+});
+
+const personalSpace = (options: Parameters<typeof makeSpace>[0] = {}) =>
+  makeSpace({
+    apps: [{ id: "p1" }],
+    ...options,
+    overrides: { personal: true, members: { items: [], count: 0, permissions: [] } }
+  });
 
 const busySpace = () =>
   makeSpace({
@@ -110,6 +123,17 @@ describe("SpaceOverview", () => {
       ["Webbplatser 1", "/spaces/space-1/knowledge?tab=websites"],
       ["Medlemmar 2", "/spaces/space-1/members"]
     ]);
+  });
+
+  it("leaves the personal space's Appar tile out at the standard level", () => {
+    show(personalSpace(), standardLevel);
+    expect(tiles().map(([label]) => label)).not.toContain("Appar 1");
+    expect(tiles().map(([label]) => label)).toContain("Assistenter 0");
+  });
+
+  it("keeps a shared space's Appar tile at the standard level", () => {
+    show(busySpace(), standardLevel);
+    expect(tiles().map(([label]) => label)).toContain("Appar 1");
   });
 
   it("shows only the tiles the user may read", () => {
@@ -260,6 +284,13 @@ describe("SpaceOverview on a phone", () => {
     show(phoneSpace({ resourcePermissions: ["read"] }));
     expect(screen.queryByRole("button", { name: "Skapa assistent" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Skapa app" })).toBeNull();
+  });
+
+  it("leaves the personal space's apps out at the standard level", () => {
+    setViewport("phone");
+    show(personalSpace(), standardLevel);
+    expect(screen.getByRole("region", { name: "Assistenter" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Appar" })).toBeNull();
   });
 
   it("leaves out apps for someone with none to open and none to create", () => {

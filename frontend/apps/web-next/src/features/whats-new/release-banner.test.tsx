@@ -175,6 +175,13 @@ describe("WhatsNewBanner", () => {
     );
   });
 
+  it("waits, unannounced, while the onboarding questions are open", () => {
+    renderBanner(null, null, testAppContext({ onboarding: { required: true } }));
+
+    expect(banner()).toBeNull();
+    expect(put).not.toHaveBeenCalled();
+  });
+
   it("stays away once the release has been announced", () => {
     renderBanner(latest.version);
 

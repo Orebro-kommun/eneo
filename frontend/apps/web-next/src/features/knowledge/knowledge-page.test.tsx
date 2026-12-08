@@ -79,10 +79,14 @@ afterEach(() => {
   state.toasts = [];
 });
 
-function show(space: Space, tab: string | null = null) {
+function show(
+  space: Space,
+  tab: string | null = null,
+  appContext = testAppContext({ permissions: ["admin"] })
+) {
   state.space = space;
   return renderInApp(<KnowledgePage />, {
-    appContext: testAppContext({ permissions: ["admin"] }),
+    appContext,
     route: `/spaces/space-1/knowledge${tab ? `?tab=${tab}` : ""}`
   });
 }
@@ -98,6 +102,18 @@ describe("KnowledgePage", () => {
     expect(screen.getByRole("tabpanel", { name: "Webbplatser" })).toBeTruthy();
     setRoute("/spaces/space-1/knowledge?tab=unknown");
     rerender(<KnowledgePage />);
+    expect(screen.getByRole("tabpanel", { name: "Samlingar" })).toBeTruthy();
+  });
+
+  it("leaves Integrationer out at the standard level, even when the link asks for it", () => {
+    show(
+      makeSpace(),
+      "integrations",
+      testAppContext({ settings: { onboarding_enabled: true }, onboarding: { level: "standard" } })
+    );
+    const tablist = screen.getByRole("tablist", { name: "Kunskapskällor" });
+    expect(within(tablist).getAllByRole("tab")).toHaveLength(2);
+    expect(within(tablist).queryByRole("tab", { name: "Integrationer" })).toBeNull();
     expect(screen.getByRole("tabpanel", { name: "Samlingar" })).toBeTruthy();
   });
 

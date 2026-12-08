@@ -9,6 +9,13 @@ export type AppContextData = {
   federationStatus: Schema<"FederationStatusResponse">;
   featureFlags: { federation: boolean };
   limits: Schema<"Limits">;
+  /**
+   * The user's onboarding: whether the questions are due and the level they
+   * gave. `level` is null until answered, and when the backend could not say.
+   * Read the level through `useInterfaceLevel`
+   * (`@/features/onboarding/interface-level`).
+   */
+  onboarding: Schema<"OnboardingStatePublic">;
   /** Deployment-configured links (env). `null` when not configured: hide the link. */
   links: {
     /** ACCESSIBILITY_STATEMENT_URL: the organisation's tillgänglighetsredogörelse. */

@@ -11,15 +11,53 @@ export interface TourLabels {
   version: string;
 }
 
-/** A single stop is prechecked and navigated to before its anchor is highlighted. */
-export async function runTour(
+/** One stop of a tour: the page it is on, its `data-tour` anchor and what the bubble says. */
+export interface TourStop {
+  href: string;
+  anchor: string;
+  title?: string;
+  body: string;
+}
+
+/** A tour's button texts, and the badge above each bubble's title (Nyheter's version). */
+export type StopLabels = Omit<TourLabels, "version"> & { badge?: string };
+
+/** The release notes' "Visa mig" tour: the entries that point somewhere, in the user's language. */
+export function runTour(
   candidates: ReleaseEntry[],
   locale: Locale,
   labels: TourLabels,
   navigate: (href: string) => void,
   signal: AbortSignal
 ): Promise<TourOutcome> {
-  const steps = candidates.filter((entry) => entry.showMe);
+  const stops = candidates.flatMap(({ showMe, title, body }) =>
+    showMe
+      ? [
+          {
+            // The React governance screen combines the Svelte configuration tab into one page.
+            href:
+              showMe.href === "/admin/personal-assistant/configuration"
+                ? "/admin/personal-assistant"
+                : showMe.href,
+            anchor: showMe.anchor,
+            title: title[locale] ?? title.en,
+            body: body[locale] ?? body.en
+          }
+        ]
+      : []
+  );
+  const { version, ...buttons } = labels;
+  return runStops(stops, { ...buttons, badge: version }, navigate, signal);
+}
+
+/** A single stop is prechecked and navigated to before its anchor is highlighted. */
+export async function runStops(
+  stops: readonly TourStop[],
+  labels: StopLabels,
+  navigate: (href: string) => void,
+  signal: AbortSignal
+): Promise<TourOutcome> {
+  const steps = [...stops];
   let index = 0;
   let direction: 1 | -1 = 1;
   let shown = false;
@@ -28,12 +66,8 @@ export async function runTour(
     while (index >= 0 && index < steps.length) {
       signal.throwIfAborted();
       const step = steps[index];
-      if (!step?.showMe) break;
-      // The React governance screen combines the Svelte configuration tab into one page.
-      const href =
-        step.showMe.href === "/admin/personal-assistant/configuration"
-          ? "/admin/personal-assistant"
-          : step.showMe.href;
+      if (!step) break;
+      const href = step.href;
 
       // A denied or missing page must not interrupt the rest of the tour.
       const response = await fetch(href, { redirect: "manual", signal }).catch(() => null);
@@ -45,9 +79,9 @@ export async function runTour(
 
       signal.throwIfAborted();
       navigate(href);
-      const element = await waitForAnchor(href, step.showMe.anchor, signal);
+      const element = await waitForAnchor(href, step.anchor, signal);
       const outcome = element
-        ? await spotlight(element, step, locale, labels, { index, total: steps.length }, signal)
+        ? await spotlight(element, step, labels, { index, total: steps.length }, signal)
         : "no-anchor";
       if (outcome === "closed") return "cancelled";
       if (outcome === "no-anchor") {
@@ -85,7 +119,11 @@ function waitForAnchor(
     };
     const check = () => {
       if (window.location.pathname !== targetPath) return;
-      const element = document.querySelector<HTMLElement>(`[data-tour="${anchor}"]`);
+      // An anchor may sit on both a layout's variants (the desktop and the
+      // phone header), one hidden in CSS: the one on screen is the stop.
+      const element = [...document.querySelectorAll<HTMLElement>(`[data-tour="${anchor}"]`)].find(
+        (candidate) => candidate.checkVisibility?.() ?? true
+      );
       if (element) finish(element);
     };
     const abort = () => finish(null);
@@ -105,9 +143,8 @@ function waitForAnchor(
 
 async function spotlight(
   element: HTMLElement,
-  entry: ReleaseEntry,
-  locale: Locale,
-  labels: TourLabels,
+  stop: TourStop,
+  labels: StopLabels,
   progress: { index: number; total: number },
   signal: AbortSignal
 ): Promise<SpotlightOutcome> {
@@ -161,17 +198,16 @@ async function spotlight(
       steps: [
         {
           element,
-          popover: {
-            title: entry.title[locale] ?? entry.title.en,
-            description: entry.body[locale] ?? entry.body.en
-          }
+          popover: { title: stop.title, description: stop.body }
         }
       ],
       onPopoverRender: (popover) => {
-        const badge = document.createElement("span");
-        badge.className = "eneo-spotlight-version";
-        badge.textContent = labels.version;
-        popover.title.before(badge);
+        if (labels.badge) {
+          const badge = document.createElement("span");
+          badge.className = "eneo-spotlight-version";
+          badge.textContent = labels.badge;
+          popover.title.before(badge);
+        }
         if (progress.total > 1) {
           popover.progress.textContent = labels.progress
             .replace("{current}", String(progress.index + 1))

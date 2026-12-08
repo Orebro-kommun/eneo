@@ -52,6 +52,7 @@ import {
   type Space,
   type SpaceResource
 } from "../space";
+import { useSpaceSectionShown } from "@/features/onboarding/interface-level";
 import { spaceNavGroups, type SpaceNavItem } from "./space-sections";
 
 /** The icons of Svelte's space menu (`SpaceMenu.svelte`), in lucide. */
@@ -370,6 +371,10 @@ export function SpaceNavSections() {
   const { isCollapsed } = useSideNavCollapse();
   const [recentCollapsed, setRecentCollapsed] = useRecentChatsCollapsed();
   const space = query.data;
+  const isShown = useSpaceSectionShown({
+    personal: space?.personal ?? false,
+    organization: space?.organization ?? false
+  });
   if (routeId === null || !space) return null;
   const hasRecentChats = space.personal && !isCollapsed;
   // One current row: an open conversation the list shows is current there, not
@@ -379,7 +384,7 @@ export function SpaceNavSections() {
 
   const can = (action: ResourcePermission, resource: SpaceResource) =>
     spaceHasPermission(space, action, resource);
-  const groups = spaceNavGroups(space, can, routeId);
+  const groups = spaceNavGroups(space, can, routeId, isShown);
 
   return (
     <div className="flex flex-col gap-0.5">

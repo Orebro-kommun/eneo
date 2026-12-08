@@ -21,6 +21,7 @@ import {
   ModelReasoningPicker,
   type ModelReasoningChange
 } from "@/features/chat/model-reasoning-picker";
+import { useNavShown } from "@/features/onboarding/interface-level";
 import { personalChatSkillsConfigurationQueryOptions } from "@/features/skills/personal-chat-skills";
 import { useSpace } from "@/features/spaces/use-space";
 
@@ -151,6 +152,8 @@ export function SpaceChat() {
   const { space, routeId } = useSpace();
   const router = useRouter();
   const searchParams = useSearchParams();
+  // The standard level leaves the personal chat's Skills out, as the sidebar does.
+  const navShown = useNavShown();
 
   const requestedType = searchParams.get("type") ?? "default-assistant";
   const partnerId = searchParams.get("id");
@@ -349,7 +352,9 @@ export function SpaceChat() {
         activeId: partner.id
       })}
       modelSelector={partner.type === "default-assistant" ? <ComposerPickers /> : undefined}
-      withSkills={partner.type === "default-assistant" && space.personal}
+      withSkills={
+        partner.type === "default-assistant" && space.personal && navShown("personal-skills")
+      }
       editHref={editHref}
       buildSessionUrl={(nextSessionId) => {
         const params = new URLSearchParams(query);

@@ -15,6 +15,7 @@ import {
   ChevronRight,
   ChevronsUpDown,
   CircleHelp,
+  Compass,
   ExternalLink,
   Globe,
   KeyRound,
@@ -30,6 +31,8 @@ import { useAppContext } from "@/components/providers/app-context";
 import { LOCALE_LABELS, locales } from "@/lib/i18n/locales";
 import { useLocaleSwitch } from "@/lib/i18n/use-locale-switch";
 import { navigateTo } from "@/lib/navigate-to";
+import { useNavShown } from "@/features/onboarding/interface-level";
+import { useOnboardingTour } from "@/features/onboarding/onboarding-tour";
 import { useWhatsNew } from "@/features/whats-new/whats-new-provider";
 import { ThemeSubMenu } from "./theme-switcher";
 
@@ -114,8 +117,12 @@ export function ProfileMenu({
   withHelpCenter?: boolean;
 }) {
   const t = useTranslations();
-  const { user, federationStatus, links, versions } = useAppContext();
+  const { user, federationStatus, links, versions, settings } = useAppContext();
   const { enabled: whatsNewEnabled, hasUnseen } = useWhatsNew();
+  const navShown = useNavShown();
+  // Anyone may take the onboarding tour again where onboarding is on, whatever their level.
+  const startTour = useOnboardingTour();
+  const tourAvailable = Boolean(settings.onboarding_enabled) && startTour !== null;
   const { locale, switchLocale } = useLocaleSwitch();
   // In the top bar only the avatar shows, as in the Svelte app, and the menu opens below it.
   const isCollapsed = useSideNavCollapse().isCollapsed || inTopBar;
@@ -165,7 +172,9 @@ export function ProfileMenu({
       <DropdownMenuDivider />
       {/* Pages are links: a modified or middle click opens them in a new tab. */}
       <DropdownMenuItem icon={User} label={t("my_account")} href="/account" />
-      <DropdownMenuItem icon={KeyRound} label={t("my_api_keys")} href="/account/api-keys" />
+      {navShown("api-keys") && (
+        <DropdownMenuItem icon={KeyRound} label={t("my_api_keys")} href="/account/api-keys" />
+      )}
       {whatsNewEnabled && (
         <DropdownMenuItem
           icon={Sparkles}
@@ -181,7 +190,16 @@ export function ProfileMenu({
           href="/whats-new"
         />
       )}
-      <DropdownMenuItem icon={Plug} label={t("integrations")} href="/account/integrations" />
+      {tourAvailable && (
+        <DropdownMenuItem
+          icon={Compass}
+          label={t("onboarding_tour_restart")}
+          onClick={() => void startTour?.()}
+        />
+      )}
+      {navShown("integrations") && (
+        <DropdownMenuItem icon={Plug} label={t("integrations")} href="/account/integrations" />
+      )}
       <DropdownMenuDivider />
       <DropdownMenuSubMenu icon={Globe} label={t("language")}>
         <DropdownMenuRadioGroup label={t("language")} value={locale} onChange={switchLocale}>

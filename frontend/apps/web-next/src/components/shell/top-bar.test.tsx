@@ -130,6 +130,20 @@ describe("TopBar", () => {
     expect(within(nav).queryByRole("link", { name: "Administratör" })).toBeNull();
   });
 
+  it("leaves Delat out at the standard level", () => {
+    setRoute("/spaces/personal/chat");
+    renderInApp(<TopBar />, {
+      appContext: testAppContext({
+        settings: { onboarding_enabled: true },
+        onboarding: { level: "standard" }
+      }),
+      shell: { ...noopShell, openPalette: vi.fn() }
+    });
+    const nav = areas();
+    expect(within(nav).getByRole("link", { name: "Personligt" })).toBeTruthy();
+    expect(within(nav).queryByRole("link", { name: "Delat" })).toBeNull();
+  });
+
   it.each([
     ["/spaces/personal/chat", "Personligt"],
     ["/spaces/personal/overview", "Personligt"],

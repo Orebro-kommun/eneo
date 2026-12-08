@@ -2,6 +2,7 @@ import { List, ListItem } from "@astryxdesign/core/List";
 import { ChevronRight, Settings2, Sparkles, Users, type LucideIcon } from "lucide-react";
 import { useId } from "react";
 import { useTranslations } from "use-intl";
+import { useSpaceSectionShown } from "@/features/onboarding/interface-level";
 import { phoneSections, spaceSections, type SpaceSectionId } from "../frame/space-sections";
 import { useSpace } from "../use-space";
 import { OverviewSection } from "./overview-section";
@@ -21,7 +22,8 @@ export function OverviewManage() {
   const t = useTranslations();
   const id = useId();
   const { space, routeId, can } = useSpace();
-  const { manage } = phoneSections(spaceSections(space, can, routeId));
+  const isShown = useSpaceSectionShown(space);
+  const { manage } = phoneSections(spaceSections(space, can, routeId, isShown));
   if (manage.length === 0) return null;
 
   return (

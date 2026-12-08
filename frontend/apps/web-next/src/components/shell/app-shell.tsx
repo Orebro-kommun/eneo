@@ -7,6 +7,7 @@ import { usePathname } from "@/lib/navigation";
 import { useTranslations } from "use-intl";
 import { AnimatedLayoutScope } from "@/components/astryx/collapsible";
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { OnboardingGate } from "@/features/onboarding/onboarding-gate";
 import { CreateSpaceDialog } from "@/features/spaces/create-space-dialog";
 import { PHONE_SCREEN_QUERY, useTouchTablet } from "@/lib/hooks/use-media-match";
 import { ConnectionAnnouncer, ConnectionBanner } from "./connection-banner";
@@ -100,6 +101,9 @@ export function AppShellFrame({
     window.addEventListener(OPEN_NAV_EVENT, openFromChat);
     return () => window.removeEventListener(OPEN_NAV_EVENT, openFromChat);
   }, [isMobile]);
+
+  // The onboarding dialog leaves focus nowhere when it closes: the page takes it.
+  const focusPage = useCallback(() => mainRef.current?.focus({ preventScroll: true }), []);
 
   const openPalette = useCallback(() => {
     setPaletteMounted(true);
@@ -220,6 +224,7 @@ export function AppShellFrame({
           </Suspense>
         )}
         <CreateSpaceDialog open={createSpaceOpen} onOpenChange={setCreateSpaceOpen} />
+        <OnboardingGate onFinished={focusPage} />
       </div>
     </ShellContext>
   );

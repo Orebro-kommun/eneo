@@ -18,6 +18,9 @@ export type AppContextEnv = {
 
 const session = sessionQueries(browserApi);
 
+/** What an unavailable onboarding state reads as: nothing due, no level. */
+const UNKNOWN_ONBOARDING: AppContextData["onboarding"] = { required: false, level: null };
+
 /**
  * The signed-in app context from the session queries. The route gate starts
  * them together and the mounted readers suspend until they arrive.
@@ -36,6 +39,7 @@ export function QueryAppContextProvider({
   const { data: settings } = useSuspenseQuery(session.settings);
   const { data: federationStatus } = useSuspenseQuery(session.federationStatus);
   const { data: limits } = useSuspenseQuery(session.limits);
+  const { data: onboarding } = useSuspenseQuery(session.onboarding);
 
   // Structural sharing keeps a source's data object when a refetch answers the
   // same, so the value (and every consumer) holds still.
@@ -47,6 +51,7 @@ export function QueryAppContextProvider({
       federationStatus,
       featureFlags: { federation: env.federationEnabled ?? false },
       limits,
+      onboarding: onboarding ?? UNKNOWN_ONBOARDING,
       links: env.links,
       versions: {
         frontend: env.frontendVersion,
@@ -54,7 +59,7 @@ export function QueryAppContextProvider({
         backend: env.backendVersion
       }
     }),
-    [user, tenant, settings, federationStatus, limits, env]
+    [user, tenant, settings, federationStatus, limits, onboarding, env]
   );
 
   return (

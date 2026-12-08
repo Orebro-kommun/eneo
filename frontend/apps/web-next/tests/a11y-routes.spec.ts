@@ -66,6 +66,7 @@ const CHECKS: Record<string, (screen: Screen) => Promise<void>> = {
     expect(page.getByRole("radiogroup", { name: /^(Tema|Theme)$/ })).toBeVisible(),
   "/account/copy-format": (screen) => kontoPage(screen, /^(Kopieringsformat|Copy format)$/),
   "/account/integrations": (screen) => kontoPage(screen, /^(Integrationer|Integrations)$/),
+  "/account/level": (screen) => kontoPage(screen, /^(Läge|Level)$/),
   "/account/password": (screen) => kontoPage(screen, /^(Byt lösenord|Change password)$/),
   "/admin": (screen) => heading(screen, 1, /^(Översikt|Overview)$/),
   "/admin/models": (screen) => heading(screen, 2, "E2E Mock Provider"),

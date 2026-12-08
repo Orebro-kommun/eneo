@@ -48,7 +48,10 @@ it("renders labelled, described switches in a titled card", async () => {
   expect(templates.getAttribute("aria-describedby")).toBeTruthy();
   const described = document.getElementById(templates.getAttribute("aria-describedby")!);
   expect(described?.textContent).toBe(messages.enable_templates_description);
-  expect(screen.getAllByRole("switch")).toHaveLength(4);
+  expect(screen.getAllByRole("switch")).toHaveLength(5);
+  // Onboarding is off unless an admin turns it on.
+  const onboarding = screen.getByRole("switch", { name: messages.enable_onboarding });
+  expect((onboarding as HTMLInputElement).checked).toBe(false);
   await expectNoAxeViolations(document.body);
 });
 

@@ -9,6 +9,10 @@ vi.mock("@/lib/navigation", () => import("@/test/navigation"));
 vi.mock("@/features/whats-new/whats-new-provider", () => ({
   useWhatsNew: () => ({ enabled: true, hasUnseen: true })
 }));
+const startTour = vi.hoisted(() => vi.fn());
+vi.mock("@/features/onboarding/onboarding-tour", () => ({
+  useOnboardingTour: () => startTour
+}));
 
 const TRIGGER = "Anna Lind, Sundsvalls kommun: konto och inställningar";
 
@@ -33,6 +37,23 @@ describe("ProfileMenu", () => {
     expect(trigger.textContent).toContain("Sundsvalls kommun");
     // The initials are not part of what the name repeats: they are drawn, not text (WCAG 2.5.3).
     expectNameToHoldVisibleText(trigger, TRIGGER);
+  });
+
+  it("starts the onboarding tour again, for anyone where onboarding is on", async () => {
+    renderInApp(<ProfileMenu />, {
+      appContext: testAppContext({
+        settings: { onboarding_enabled: true },
+        onboarding: { level: "advanced" }
+      })
+    });
+    fireEvent.click(screen.getByRole("button", { name: TRIGGER }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Visa rundturen" }));
+    expect(startTour).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers no tour where onboarding is off", async () => {
+    await openMenu();
+    expect(screen.queryByRole("menuitem", { name: "Visa rundturen" })).toBeNull();
   });
 
   it("holds the account pages, what's new, language, theme and logout", async () => {

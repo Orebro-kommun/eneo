@@ -4,6 +4,7 @@ import { SquarePen } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { ClassificationToken } from "@/components/composites/classification-token";
 import { PageBar } from "@/components/shell/page-bar";
+import { useSpaceSectionShown } from "@/features/onboarding/interface-level";
 import { useSpace } from "../use-space";
 import { useSpaceDisplayName } from "../space-display-name";
 import { phoneSections, spaceLandingHref, spaceSections, type SpaceRoute } from "./space-sections";
@@ -35,7 +36,7 @@ export function SpacePhoneHeader({
   const t = useTranslations();
   const { space, routeId, can } = useSpace();
   const name = useSpaceDisplayName();
-  const sections = spaceSections(space, can, routeId);
+  const sections = spaceSections(space, can, routeId, useSpaceSectionShown(space));
   const { tabs, manage } = phoneSections(sections);
   const section = sections.find((candidate) => candidate.id === route.section) ?? null;
   const tabbed = route.isSectionRoot && tabs.some((tab) => tab.id === route.section);

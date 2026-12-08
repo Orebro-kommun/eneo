@@ -465,7 +465,12 @@ export function ChatHeader({
           className="shrink-0"
         >
           <Tab value="chat" label={t("chat")} panelId={CHAT_PANEL_IDS.chat} />
-          <Tab value="history" label={t("history")} panelId={CHAT_PANEL_IDS.history} />
+          <Tab
+            value="history"
+            label={t("history")}
+            panelId={CHAT_PANEL_IDS.history}
+            data-tour="onboarding-history"
+          />
           {view.hasInsights && (
             <Tab value="insights" label={t("insights")} panelId={CHAT_PANEL_IDS.insights} />
           )}
@@ -501,7 +506,13 @@ export function ChatHeader({
               tooltip={compact ? t("edit") : undefined}
             />
           )}
-          <Button label={t("new_conversation")} variant="primary" onClick={onNewConversation} />
+          <Button
+            label={t("new_conversation")}
+            variant="primary"
+            onClick={onNewConversation}
+            // Also on the phone header's button: the tour takes the one on screen.
+            data-tour="onboarding-new-conversation"
+          />
           {menuItems.length > 0 && (
             <MoreMenu label={t("chat_more_options")} items={menuItems} alignment="end" />
           )}
@@ -531,6 +542,7 @@ export function ChatHeader({
           variant="ghost"
           onClick={onNewConversation}
           className="size-11"
+          data-tour="onboarding-new-conversation"
         />
         <MoreMenu
           label={t("chat_more_options")}

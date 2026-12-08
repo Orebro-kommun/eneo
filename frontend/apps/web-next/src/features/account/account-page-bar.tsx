@@ -6,6 +6,7 @@ import { PageBar } from "@/components/shell/page-bar";
 const TITLES: Record<string, string> = {
   "/account/appearance": "account_appearance_language",
   "/account/copy-format": "account_copy_format",
+  "/account/level": "account_interface_level",
   "/account/password": "change_password",
   "/account/api-keys": "my_api_keys",
   "/account/integrations": "integrations"

@@ -11,6 +11,7 @@ import { RemovalFocusScope } from "@/features/spaces/removal";
 import { useSpace } from "@/features/spaces/use-space";
 import { CollectionsTab } from "./collections";
 import { KnowledgeActionScope } from "./knowledge-action-scope";
+import { useNavShown } from "@/features/onboarding/interface-level";
 import { IntegrationsTab } from "./integrations/tab";
 import { WebsitesTab } from "./websites";
 import { KNOWLEDGE_TABS, readKnowledgeTab, type KnowledgeTab } from "./knowledge";
@@ -46,7 +47,11 @@ export function KnowledgePage({
   const panelRef = useRef<HTMLDivElement>(null);
   const phone = usePhoneScreen();
 
-  const tabs = KNOWLEDGE_TABS.filter((tab) => can("read", tab.resource)).map((tab) => tab.id);
+  // The standard level leaves integrations out here too, as in the account's menus.
+  const navShown = useNavShown();
+  const tabs = KNOWLEDGE_TABS.filter((tab) => can("read", tab.resource))
+    .map((tab) => tab.id)
+    .filter((id) => id !== "integrations" || navShown("integrations"));
   const tab = readKnowledgeTab(searchParams, tabs);
 
   function selectTab(next: KnowledgeTab) {

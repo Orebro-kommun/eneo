@@ -9,6 +9,7 @@ import { iconUrl } from "@/components/composites/icon-field";
 import { EntityAvatar } from "@/components/composites/entity-avatar";
 import { PAGE_COLUMN } from "@/components/composites/page-frame";
 import { cn } from "@/lib/utils";
+import { useSpaceSectionShown } from "@/features/onboarding/interface-level";
 import { AddMemberDialog } from "../members/space-members";
 import { MemberStack } from "../members/member-stack";
 import { useSpaceDisplayName } from "../space-display-name";
@@ -35,7 +36,7 @@ export function SpaceHeader({
   const t = useTranslations();
   const { space, routeId, can } = useSpace();
   const name = useSpaceDisplayName();
-  const sections = spaceSections(space, can, routeId);
+  const sections = spaceSections(space, can, routeId, useSpaceSectionShown(space));
   const isHeading = route.isSectionRoot;
   const isShared = !space.personal && !space.organization;
   const description = space.personal

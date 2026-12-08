@@ -26,6 +26,7 @@ import { useId, useLayoutEffect, useMemo, useRef } from "react";
 import { ClientTime } from "@/components/composites/client-time";
 import { EntityAvatar } from "@/components/composites/entity-avatar";
 import { useAppContext } from "@/components/providers/app-context";
+import { useNavShown } from "@/features/onboarding/interface-level";
 import { browserApi } from "@/lib/api/browser";
 import { recentConversationsQueryOptions } from "@/lib/api/conversations";
 import { dashboardQueryOptions } from "@/features/dashboard/queries";
@@ -246,6 +247,7 @@ export default function ShellCommandPalette({
   const currentSpaceRouteId = spaceRouteIdFromPath(pathname);
 
   const canCreateSpace = can("shared_spaces");
+  const showSharedSpaces = useNavShown()("shared-spaces");
   const isAdmin = can("admin");
   const canManageModules = can("modules");
   const usingTemplates = Boolean(settings.using_templates);
@@ -261,6 +263,7 @@ export default function ShellCommandPalette({
     };
     const permissions: PalettePermissions = {
       canCreateSpace,
+      showSharedSpaces,
       isAdmin,
       adminGroups: adminNavGroups({ usingTemplates, canManageModules })
     };
@@ -283,6 +286,7 @@ export default function ShellCommandPalette({
     queryClient,
     currentSpaceRouteId,
     canCreateSpace,
+    showSharedSpaces,
     isAdmin,
     canManageModules,
     usingTemplates

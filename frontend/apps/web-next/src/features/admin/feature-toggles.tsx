@@ -2,6 +2,7 @@ import { Heading } from "@astryxdesign/core/Heading";
 import { useQueryClient } from "@tanstack/react-query";
 import { Switch } from "@astryxdesign/core/Switch";
 import {
+  Compass,
   LayoutTemplate,
   PartyPopper,
   ScrollText,
@@ -16,7 +17,7 @@ import { unwrap } from "@/lib/api/errors";
 import { sessionKeys } from "@/lib/api/session";
 import { useSettingSwitch } from "./use-setting-switch";
 
-type ToggleKey = "templates" | "audit-logging" | "provisioning" | "whats-new";
+type ToggleKey = "templates" | "audit-logging" | "provisioning" | "whats-new" | "onboarding";
 
 /** openapi-fetch needs literal paths, so dispatch per toggle (same body/response shape). */
 function patchSetting(key: ToggleKey, enabled: boolean) {
@@ -24,6 +25,7 @@ function patchSetting(key: ToggleKey, enabled: boolean) {
   if (key === "templates") return browserApi.PATCH("/api/v1/settings/templates", { body });
   if (key === "audit-logging") return browserApi.PATCH("/api/v1/settings/audit-logging", { body });
   if (key === "whats-new") return browserApi.PATCH("/api/v1/settings/whats-new", { body });
+  if (key === "onboarding") return browserApi.PATCH("/api/v1/settings/onboarding", { body });
   return browserApi.PATCH("/api/v1/settings/provisioning", { body });
 }
 
@@ -131,6 +133,15 @@ export function FeatureToggles() {
       description: t("enable_whats_new_description"),
       icon: PartyPopper,
       tone: "bg-ax-orange-muted text-ax-orange"
+    },
+    {
+      // Off by default: an upgrade must not send every user through the questions.
+      key: "onboarding",
+      initial: settings.onboarding_enabled ?? false,
+      label: t("enable_onboarding"),
+      description: t("enable_onboarding_description"),
+      icon: Compass,
+      tone: "bg-ax-pink-muted text-ax-pink"
     }
   ];
 

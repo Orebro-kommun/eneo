@@ -1269,6 +1269,34 @@ export interface paths {
     patch: operations["update_whats_new_setting_api_v1_settings_whats_new_patch"];
     trace?: never;
   };
+  "/api/v1/settings/onboarding": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Toggle the onboarding feature
+     * @description Toggle the onboarding questions and the standard and advanced levels in web-next for your tenant.
+     *
+     *     **Admin Only:** Requires admin permissions.
+     *
+     *     **Behavior:**
+     *     - Updates the `onboarding_enabled` feature flag for your tenant
+     *     - When enabled: users who have not completed onboarding are asked two questions on their next page load
+     *     - When disabled: no questions are asked and every user has the advanced level, as before
+     *     - Stored levels are kept while disabled and apply again when it is re-enabled
+     */
+    patch: operations["update_onboarding_setting_api_v1_settings_onboarding_patch"];
+    trace?: never;
+  };
   "/api/v1/assistants/": {
     parameters: {
       query?: never;
@@ -8459,6 +8487,90 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/onboarding/state/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Onboarding State
+     * @description Whether the current user should be asked the onboarding questions, and which level (standard or advanced) applies.
+     */
+    get: operations["get_onboarding_state_api_v1_onboarding_state__get"];
+    put?: never;
+    post?: never;
+    /**
+     * Reset Onboarding State
+     * @description Development only: forget the current user's onboarding so the questions return.
+     */
+    delete: operations["reset_onboarding_state_api_v1_onboarding_state__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/onboarding/answers/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Submit Onboarding Answers
+     * @description Submit the two onboarding answers. The level is computed by the backend; admins always keep the advanced level and nothing is stored.
+     */
+    post: operations["submit_onboarding_answers_api_v1_onboarding_answers__post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/onboarding/skip/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Skip Onboarding
+     * @description Leave the onboarding questions: the standard level applies and onboarding counts as done.
+     */
+    post: operations["skip_onboarding_api_v1_onboarding_skip__post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/onboarding/level/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Change Onboarding Level
+     * @description Change the current user's level from settings. Before the questions have been answered, this counts as completing onboarding.
+     */
+    put: operations["change_onboarding_level_api_v1_onboarding_level__put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/integrations/sharepoint/webhook/": {
     parameters: {
       query?: never;
@@ -10777,6 +10889,12 @@ export interface components {
       /** Email */
       email: string;
     };
+    /**
+     * AiExperience
+     * @description Question 2: how much the user has used AI tools.
+     * @enum {string}
+     */
+    AiExperience: "regularly" | "sometimes" | "tried" | "never";
     /** AllowedOriginCreate */
     AllowedOriginCreate: {
       /** Url */
@@ -19066,6 +19184,30 @@ export interface components {
       /** Expected Previous Revision */
       expected_previous_revision: number;
     };
+    /** OnboardingAnswers */
+    OnboardingAnswers: {
+      work_preference: components["schemas"]["WorkPreference"];
+      ai_experience: components["schemas"]["AiExperience"];
+    };
+    /**
+     * OnboardingLevel
+     * @enum {string}
+     */
+    OnboardingLevel: "standard" | "advanced";
+    /** OnboardingLevelUpdate */
+    OnboardingLevelUpdate: {
+      level: components["schemas"]["OnboardingLevel"];
+    };
+    /** OnboardingStatePublic */
+    OnboardingStatePublic: {
+      /**
+       * Required
+       * @description Whether web-next should ask the onboarding questions now.
+       */
+      required: boolean;
+      /** @description The user's level; null until the user has completed onboarding once. */
+      level: components["schemas"]["OnboardingLevel"] | null;
+    };
     /** OrganizationSkillPublic */
     OrganizationSkillPublic: {
       /**
@@ -22285,6 +22427,11 @@ export interface components {
        * @default true
        */
       whats_new_enabled?: boolean;
+      /**
+       * Onboarding Enabled
+       * @default false
+       */
+      onboarding_enabled?: boolean;
       /**
        * File References Enabled
        * @default false
@@ -27420,6 +27567,12 @@ export interface components {
      */
     WizardType: "attachments" | "groups";
     /**
+     * WorkPreference
+     * @description Question 1: which way of working the user prefers.
+     * @enum {string}
+     */
+    WorkPreference: "many_features" | "explore" | "simple" | "guided";
+    /**
      * CredentialInfo
      * @description Information about a configured credential.
      *
@@ -31993,6 +32146,48 @@ export interface operations {
     };
   };
   update_whats_new_setting_api_v1_settings_whats_new_patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ToggleSettingUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SettingsPublic"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GeneralError"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_onboarding_setting_api_v1_settings_onboarding_patch: {
     parameters: {
       query?: never;
       header?: never;
@@ -57918,6 +58113,213 @@ export interface operations {
       };
       /** @description Forbidden */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GeneralError"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_onboarding_state_api_v1_onboarding_state__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OnboardingStatePublic"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GeneralError"];
+        };
+      };
+    };
+  };
+  reset_onboarding_state_api_v1_onboarding_state__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OnboardingStatePublic"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GeneralError"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GeneralError"];
+        };
+      };
+    };
+  };
+  submit_onboarding_answers_api_v1_onboarding_answers__post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OnboardingAnswers"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OnboardingStatePublic"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GeneralError"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GeneralError"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  skip_onboarding_api_v1_onboarding_skip__post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OnboardingStatePublic"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GeneralError"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GeneralError"];
+        };
+      };
+    };
+  };
+  change_onboarding_level_api_v1_onboarding_level__put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OnboardingLevelUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OnboardingStatePublic"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GeneralError"];
+        };
+      };
+      /** @description Not Found */
+      404: {
         headers: {
           [name: string]: unknown;
         };

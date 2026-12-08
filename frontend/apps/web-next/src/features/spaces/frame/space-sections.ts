@@ -43,8 +43,15 @@ export function ownKnowledgeCount(space: Space): number {
  * The tabs a user may see, gated exactly like the former space sidebar: the
  * organization space only has knowledge, skills and settings, and
  * every tab needs the matching read (or, for settings, edit) permission.
+ * `isShown` leaves out what the user's interface level hides
+ * (`useSpaceSectionShown`); it hides the way there, not the page.
  */
-export function spaceSections(space: Space, can: Can, routeId: SpaceRouteId): SpaceSection[] {
+export function spaceSections(
+  space: Space,
+  can: Can,
+  routeId: SpaceRouteId,
+  isShown: (section: SpaceSectionId) => boolean = () => true
+): SpaceSection[] {
   const base = `/spaces/${routeId}`;
   const isOrg = space.organization;
   const sections: SpaceSection[] = [];
@@ -65,7 +72,7 @@ export function spaceSections(space: Space, can: Can, routeId: SpaceRouteId): Sp
   if (can("read", "skill")) add("skills");
   if (!isOrg && can("read", "member")) add("members", space.members.items.length);
   if (can("edit", "space")) add("settings");
-  return sections;
+  return sections.filter((section) => isShown(section.id));
 }
 
 export type SpaceRoute =
@@ -114,8 +121,13 @@ export type SpaceNavItem = { id: SpaceSectionId | "chat"; href: string };
  * sections, then Medlemmar with what follows it. Gating stays with
  * `spaceSections`; empty groups are dropped.
  */
-export function spaceNavGroups(space: Space, can: Can, routeId: SpaceRouteId): SpaceNavItem[][] {
-  const sections = spaceSections(space, can, routeId);
+export function spaceNavGroups(
+  space: Space,
+  can: Can,
+  routeId: SpaceRouteId,
+  isShown?: (section: SpaceSectionId) => boolean
+): SpaceNavItem[][] {
+  const sections = spaceSections(space, can, routeId, isShown);
   const members = sections.findIndex((section) => section.id === "members");
   const groups: SpaceNavItem[][] = [
     space.personal && !space.organization

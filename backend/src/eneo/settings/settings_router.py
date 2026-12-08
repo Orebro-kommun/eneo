@@ -517,3 +517,33 @@ async def update_whats_new_setting(
 ):
     service = container.settings_service()
     return await service.update_whats_new_setting(enabled=data.enabled)
+
+
+@settings_admin_router.patch(
+    "/onboarding",
+    response_model=SettingsPublic,
+    responses=responses.get_responses([403]),
+    summary="Toggle the onboarding feature",
+    description="""
+Toggle the onboarding questions and the standard and advanced levels in web-next for your tenant.
+
+**Admin Only:** Requires admin permissions.
+
+**Behavior:**
+- Updates the `onboarding_enabled` feature flag for your tenant
+- When enabled: users who have not completed onboarding are asked two questions on their next page load
+- When disabled: no questions are asked and every user has the advanced level, as before
+- Stored levels are kept while disabled and apply again when it is re-enabled
+    """,
+)
+@endpoint_access(
+    authentication=Authentication.USER,
+    authorization=Permission.ADMIN,
+    reason=_TENANT_SETTINGS_ADMIN_ACCESS_REASON,
+)
+async def update_onboarding_setting(
+    data: ToggleSettingUpdate,
+    container: Annotated[Container, Depends(get_container(with_user=True))],
+):
+    service = container.settings_service()
+    return await service.update_onboarding_setting(enabled=data.enabled)

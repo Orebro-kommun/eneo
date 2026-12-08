@@ -58,7 +58,9 @@ export function NavFooter({ variant }: { variant: NavVariant }) {
       ) : null}
       {links.helpCenter ? <HelpCenterItem href={links.helpCenter} /> : null}
       {isInDrawer || tablet ? (
-        <div className="mt-1.5">{isInDrawer ? <ProfileLink /> : <ProfileMenu />}</div>
+        <div className="mt-1.5" data-tour="onboarding-profile-menu">
+          {isInDrawer ? <ProfileLink /> : <ProfileMenu />}
+        </div>
       ) : null}
     </div>
   );

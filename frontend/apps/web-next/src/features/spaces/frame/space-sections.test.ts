@@ -60,6 +60,26 @@ describe("spaceSections", () => {
     expect(ids).toEqual(["overview", "assistants", "apps", "knowledge", "skills"]);
   });
 
+  it("leaves out what the interface level hides, in the tabs and the sidebar alike", () => {
+    const space = makeSpace({
+      permissions: ["read"],
+      overrides: {
+        personal: true,
+        members: { items: [], count: 0, permissions: [] }
+      }
+    });
+    const isShown = (id: string) => id !== "apps" && id !== "skills";
+    const ids = spaceSections(space, canFor(space), "personal", isShown).map(
+      (section) => section.id
+    );
+    expect(ids).toEqual(["overview", "assistants", "knowledge"]);
+    expect(
+      spaceNavGroups(space, canFor(space), "personal", isShown)
+        .flat()
+        .map((item) => item.id)
+    ).toEqual(["chat", "overview", "assistants", "knowledge"]);
+  });
+
   it("limits the organization space to knowledge, skills and settings", () => {
     const space = makeSpace({ overrides: { organization: true } });
     const ids = spaceSections(space, canFor(space), "organization").map((section) => section.id);

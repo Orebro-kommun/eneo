@@ -1063,6 +1063,7 @@ test.describe("reflow at 320 px (1.4.10)", () => {
     for (const path of [
       "/account/appearance",
       "/account/copy-format",
+      "/account/level",
       "/account/password",
       "/account/api-keys",
       "/account/integrations"

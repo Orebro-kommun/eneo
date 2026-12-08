@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { LOCALE_LABELS, locales } from "@/lib/i18n/locales";
 import { useLocaleSwitch } from "@/lib/i18n/use-locale-switch";
 import { CopyFormatChoice } from "@/features/account/copy-format";
+import { InterfaceLevelRow } from "@/features/onboarding/level-choice";
 import { AccountVersions } from "./account-versions";
 
 const LOCALE_OPTIONS = locales.map((value) => ({ value, label: LOCALE_LABELS[value] ?? value }));
@@ -57,6 +58,7 @@ export function AccountProfile() {
       >
         <CopyFormatChoice />
       </SettingsRow>
+      <InterfaceLevelRow />
       <SettingsRow title={t("version")}>
         <p className="text-muted-foreground text-sm">
           <AccountVersions />
