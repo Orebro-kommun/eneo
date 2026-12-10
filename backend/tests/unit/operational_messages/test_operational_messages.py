@@ -180,6 +180,73 @@ class TestService:
             await service.create(_write(OperationalMessageScope.MODEL, uuid4()))
         repo.add.assert_not_awaited()
 
+    @pytest.mark.parametrize(
+        "stored_scope",
+        [OperationalMessageScope.SPACE, OperationalMessageScope.ASSISTANT],
+    )
+    @pytest.mark.parametrize(
+        "make",
+        [
+            lambda stored: _write(),
+            lambda stored: _write(OperationalMessageScope.MODEL, uuid4()),
+            lambda stored: _write(OperationalMessageScope.SPACE, uuid4()),
+            lambda stored: _write(OperationalMessageScope.ASSISTANT, uuid4()),
+            # Same id, other kind of target.
+            lambda stored: _write(
+                OperationalMessageScope.SPACE
+                if stored.scope_type is OperationalMessageScope.ASSISTANT
+                else OperationalMessageScope.ASSISTANT,
+                stored.scope_id,
+            ),
+        ],
+    )
+    async def test_admin_cannot_move_a_space_message(self, stored_scope, make):
+        service, _, repo = _service(permissions=[Permission.ADMIN])
+        stored = _message(NOW, None).model_copy(
+            update={"scope_type": stored_scope, "scope_id": uuid4()}
+        )
+        repo.get.return_value = stored
+        repo.space_exists.return_value = True
+        repo.model_exists.return_value = True
+        repo.assistant_context.return_value = AssistantContext(uuid4(), uuid4(), None)
+        with pytest.raises(BadRequestException) as error:
+            await service.replace(stored.id, make(stored))
+        assert error.value.code == "operational_message_target_fixed"
+        repo.replace.assert_not_awaited()
+
+    @pytest.mark.parametrize(
+        "stored_scope",
+        [OperationalMessageScope.SPACE, OperationalMessageScope.ASSISTANT],
+    )
+    async def test_admin_edits_a_space_message_on_the_same_target(self, stored_scope):
+        service, user, repo = _service(permissions=[Permission.ADMIN])
+        stored = _message(NOW, None).model_copy(
+            update={"scope_type": stored_scope, "scope_id": uuid4()}
+        )
+        repo.get.return_value = stored
+        repo.space_exists.return_value = True
+        repo.assistant_context.return_value = AssistantContext(
+            stored.scope_id, uuid4(), None
+        )
+        edit = OperationalMessageWrite(
+            message="Changed text",
+            severity=OperationalMessageSeverity.WARNING,
+            starts_at=NOW + timedelta(hours=1),
+            ends_at=NOW + timedelta(hours=2),
+            scope_type=stored_scope,
+            scope_id=stored.scope_id,
+            show_in_public=True,
+        )
+        await service.replace(stored.id, edit)
+        repo.replace.assert_awaited_once_with(stored.id, user.tenant_id, edit)
+
+    async def test_admin_may_retarget_an_organisation_or_model_message(self):
+        service, _, repo = _service(permissions=[Permission.ADMIN])
+        repo.get.return_value = _message(NOW, None)
+        repo.model_exists.return_value = True
+        await service.replace(uuid4(), _write(OperationalMessageScope.MODEL, uuid4()))
+        repo.replace.assert_awaited_once()
+
     async def test_assistant_messages_exclude_the_organisation(self):
         service, user, repo = _service(permissions=[])
         context = AssistantContext(uuid4(), uuid4(), uuid4())

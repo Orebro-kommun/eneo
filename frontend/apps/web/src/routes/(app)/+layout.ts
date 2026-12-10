@@ -5,6 +5,7 @@ import {
   handlePasswordChangeRequired,
   passwordChangeUrl
 } from "$lib/features/auth/passwordChangeRequired";
+import { fetchActiveOperationalMessages } from "$lib/features/operational-messages/activeOperationalMessages";
 
 export const load = async (event) => {
   event.depends("global:state");
@@ -65,10 +66,7 @@ export const load = async (event) => {
     // Non-essential: an older backend during a rolling deploy must not block the app.
     eneo.whatsNew.getState().catch(() => null),
     // Non-essential too: without them the app shows no operational messages.
-    eneo.client
-      .fetch("/api/v1/operational-messages/active/", { method: "get", params: {} })
-      .then((response) => response.items ?? [])
-      .catch(() => [])
+    fetchActiveOperationalMessages(eneo).catch(() => [])
   ]);
   const [
     userInfo,

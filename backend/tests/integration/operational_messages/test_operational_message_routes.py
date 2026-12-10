@@ -313,6 +313,72 @@ async def test_unknown_target_is_rejected(client, admin_headers, scope_type, sco
 
 
 @pytest.mark.integration
+async def test_admin_cannot_move_a_space_message_but_may_edit_it(
+    client, admin, admin_headers, db_container
+):
+    now = datetime.now(timezone.utc)
+    space_id, assistant_id = await _space_with_assistant(client, admin_headers, "Fast")
+    other_space_id, other_assistant_id = await _space_with_assistant(
+        client, admin_headers, "Annan"
+    )
+    created = await client.post(
+        f"/api/v1/spaces/{space_id}/operational-messages/",
+        json={
+            "message": "From the space",
+            "starts_at": _iso(now),
+            "scope_type": "space",
+            "scope_id": space_id,
+        },
+        headers=admin_headers,
+    )
+    assert created.status_code == 201, created.text
+    message_id = created.json()["id"]
+    message_url = f"{ADMIN_URL}{message_id}/"
+
+    for scope_type, scope_id in [
+        ("organisation", None),
+        ("model", await _model_of(db_container, admin, assistant_id)),
+        ("space", other_space_id),
+        ("assistant", other_assistant_id),
+    ]:
+        moved = await client.put(
+            message_url,
+            json={
+                "message": "From the space",
+                "starts_at": _iso(now),
+                "scope_type": scope_type,
+                "scope_id": scope_id,
+            },
+            headers=admin_headers,
+        )
+        assert moved.status_code == 400, (scope_type, moved.text)
+    listed = await client.get(ADMIN_URL, headers=admin_headers)
+    [unchanged] = [i for i in listed.json()["items"] if i["id"] == message_id]
+    assert (unchanged["scope_type"], unchanged["scope_id"]) == ("space", space_id)
+
+    edited = await client.put(
+        message_url,
+        json={
+            "message": "Edited centrally",
+            "severity": "warning",
+            "starts_at": _iso(now + timedelta(hours=1)),
+            "ends_at": _iso(now + timedelta(hours=2)),
+            "scope_type": "space",
+            "scope_id": space_id,
+            "show_in_public": True,
+        },
+        headers=admin_headers,
+    )
+    assert edited.status_code == 200, edited.text
+    body = edited.json()
+    assert body["message"] == "Edited centrally"
+    assert body["severity"] == "warning"
+    assert body["show_in_public"] is True
+    assert body["status"] == "scheduled"
+    assert (body["scope_type"], body["scope_id"]) == ("space", space_id)
+
+
+@pytest.mark.integration
 async def test_space_admin_manages_the_spaces_messages(
     client, admin, admin_headers, user_headers, db_container
 ):

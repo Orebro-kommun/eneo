@@ -22,6 +22,9 @@ if TYPE_CHECKING:
     from eneo.spaces.space_service import SpaceService
 
 
+_SPACE_SCOPES = (OperationalMessageScope.SPACE, OperationalMessageScope.ASSISTANT)
+
+
 def utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -95,6 +98,17 @@ class OperationalMessageService:
         self, id: UUID, data: OperationalMessageWrite
     ) -> OperationalMessage:
         validate_permission(self.user, Permission.ADMIN)
+        stored = await self._get(id)
+        # A message posted for a space or one of its assistants keeps its
+        # target: moving it here would reach people outside the space.
+        if stored.scope_type in _SPACE_SCOPES and (
+            data.scope_type != stored.scope_type or data.scope_id != stored.scope_id
+        ):
+            raise BadRequestException(
+                "The target of a message for a space or an assistant can only be"
+                " changed from the space.",
+                code="operational_message_target_fixed",
+            )
         await self._validate_target(data)
         return await self._replace(id, data)
 

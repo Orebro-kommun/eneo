@@ -11,7 +11,8 @@ reaches the people it affects and nobody else.
   **TL;DR:** Under **Administration › Operational messages**, add a message,
   choose who sees it, choose **Info** or **Warning**, and set when it shows.
   Space administrators can post messages for their own space from the space's
-  settings. A change shows on the user's next page load.
+  settings. An open page shows a new, changed or ended message within two
+  minutes, without a reload.
 </Callout>
 
 ## Who sees a message
@@ -103,7 +104,9 @@ the old and new values.
   `/api/v1/admin/operational-messages/` (list, create, replace, delete), which
   also accepts an admin API key. Set `scope_type` (`organisation`, `space`,
   `assistant` or `model`), `scope_id` for every target but the organisation,
-  and `show_in_public`.
+  and `show_in_public`. Replacing a message for a space or an assistant keeps
+  its `scope_type` and `scope_id`; a different target is refused with 400
+  `operational_message_target_fixed`.
 - Space administrators manage their space's messages through
   `/api/v1/spaces/{space_id}/operational-messages/`, with `scope_type` `space`
   or `assistant`.

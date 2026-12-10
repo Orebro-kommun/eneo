@@ -4,6 +4,10 @@
 
 <script lang="ts">
   import { getEneo } from "$lib/core/Eneo";
+  import {
+    fetchActiveOperationalMessages,
+    refreshActiveOperationalMessages
+  } from "../activeOperationalMessages";
   import type { OperationalMessageBanner } from "../operationalMessageForm";
   import OperationalMessageBanners from "./OperationalMessageBanners.svelte";
 
@@ -21,20 +25,21 @@
   $effect(() => {
     const id = assistantId;
     let current = true;
-    eneo.client
-      .fetch("/api/v1/operational-messages/active/", {
-        method: "get",
-        params: { query: { assistant_id: id } }
-      })
-      .then((response) => {
-        if (current) messages = response.items;
-      })
-      // Non-essential: without them the chat shows no targeted messages.
-      .catch(() => {
-        if (current) messages = [];
-      });
+    const load = (first: boolean) =>
+      fetchActiveOperationalMessages(eneo, id)
+        .then((items) => {
+          if (current) messages = items;
+        })
+        // Non-essential: without them the chat shows no targeted messages.
+        // A failed refresh keeps what already shows.
+        .catch(() => {
+          if (current && first) messages = [];
+        });
+    load(true);
+    const stopRefreshing = refreshActiveOperationalMessages(() => load(false));
     return () => {
       current = false;
+      stopRefreshing();
     };
   });
 </script>
