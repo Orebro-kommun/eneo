@@ -30,6 +30,7 @@ import {
 } from "../widget-errors";
 import { cn } from "@/lib/utils";
 import { TypingIndicator } from "./typing-indicator";
+import { useWidgetOperationalMessages } from "./use-widget-operational-messages";
 import { useWidgetConversation } from "./use-widget-conversation";
 import { WidgetComposer, type WidgetComposerHandle } from "./widget-composer";
 import { WidgetFeedback } from "./widget-feedback";
@@ -80,6 +81,7 @@ export function WidgetChat({
     load,
     reset
   } = useWidgetConversation(client);
+  const operationalMessages = useWidgetOperationalMessages(client, config.operational_messages);
   const messages = conversation.messages;
   // What the handlers continue from; they run after commit.
   const conversationRef = useRef(conversation);
@@ -559,7 +561,7 @@ export function WidgetChat({
       </header>
 
       {/* The organisation's messages for public visitors (outages, maintenance), above the chat. */}
-      <OperationalMessageBanners messages={config.operational_messages} className="shrink-0" />
+      <OperationalMessageBanners messages={operationalMessages} className="shrink-0" />
 
       {/* The conversation is the page's main landmark; header and footer frame it. */}
       <main

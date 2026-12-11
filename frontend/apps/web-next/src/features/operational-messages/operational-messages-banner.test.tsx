@@ -7,7 +7,11 @@ import { renderInApp } from "@/test/render";
 const api = vi.hoisted(() => ({ GET: vi.fn() }));
 vi.mock("@/lib/api/browser", () => ({ browserApi: api }));
 
-import { OperationalMessagesBanner } from "./operational-messages-banner";
+import {
+  AssistantOperationalMessagesBanner,
+  OperationalMessagesBanner
+} from "./operational-messages-banner";
+import { ACTIVE_MESSAGES_REFRESH_MS } from "./operational-messages";
 
 const ok = (data: unknown) => Promise.resolve({ data, response: new Response("{}") });
 
@@ -90,4 +94,53 @@ describe("OperationalMessagesBanner", () => {
     expect(container.querySelector("[data-operational-messages]")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
   });
+});
+
+describe("refresh while the page stays open", () => {
+  const scheduled = banner("m-9", "warning", "Planerat underhåll till 12:30.");
+  const shown = () =>
+    screen.queryByText("Planerat underhåll till 12:30.", { exact: false }) !== null;
+
+  /** Before the start, during, after the end. */
+  function serverAnswers() {
+    api.GET.mockImplementationOnce(() => ok({ items: [], count: 0 }))
+      .mockImplementationOnce(() => ok({ items: [scheduled], count: 1 }))
+      .mockImplementation(() => ok({ items: [], count: 0 }));
+  }
+
+  afterEach(() => vi.useRealTimers());
+
+  it.each([
+    ["the shell", () => <OperationalMessagesBanner />, undefined],
+    [
+      "the assistant chat",
+      () => <AssistantOperationalMessagesBanner assistantId="a-1" />,
+      { params: { query: { assistant_id: "a-1" } } }
+    ]
+  ])(
+    "%s shows a scheduled message at its start and drops it at its end without a reload",
+    async (_, Banner, options) => {
+      // Only the refresh cycle runs on fake time.
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+      serverAnswers();
+      renderInApp(<Banner />);
+      await waitFor(() => expect(api.GET).toHaveBeenCalledTimes(1));
+      expect(shown()).toBe(false);
+
+      await act(async () => vi.advanceTimersByTime(ACTIVE_MESSAGES_REFRESH_MS));
+      await waitFor(() => expect(shown()).toBe(true));
+
+      await act(async () => vi.advanceTimersByTime(ACTIVE_MESSAGES_REFRESH_MS));
+      await waitFor(() => expect(shown()).toBe(false));
+
+      expect(api.GET).toHaveBeenCalledTimes(3);
+      for (const call of api.GET.mock.calls) {
+        expect(call).toEqual(
+          options
+            ? ["/api/v1/operational-messages/active/", options]
+            : ["/api/v1/operational-messages/active/"]
+        );
+      }
+    }
+  );
 });

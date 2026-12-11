@@ -8,6 +8,7 @@ import axe, { type AxeResults } from "axe-core";
 import { virtual } from "@guidepup/virtual-screen-reader";
 import { expectNoAxeViolations } from "$lib/test/axe";
 import { backgroundOf, contrastAgainst } from "./contrastProbe";
+import { ACTIVE_MESSAGES_REFRESH_MS } from "$lib/features/operational-messages/activeOperationalMessages";
 
 /** Rule ids and targets of every axe violation on the page, for a readable diff. */
 async function violations() {
@@ -82,7 +83,9 @@ const fake = vi.hoisted(() => ({
   holdRenewal: null as Promise<void> | null,
   // Merged into every first chunk, and the references every answer cites.
   chunkExtras: {} as Record<string, unknown>,
-  references: [] as unknown[]
+  references: [] as unknown[],
+  // What the next reads of the public configuration return, in order.
+  configs: [] as Record<string, unknown>[]
 }));
 
 vi.mock("@eneo/eneo-js", async (importOriginal) => {
@@ -95,7 +98,11 @@ vi.mock("@eneo/eneo-js", async (importOriginal) => {
     createWidgetClient: () => ({
       publicId: "wgt_test",
       challenge: unsupported,
-      config: unsupported,
+      config: async () => {
+        const next = fake.configs.shift();
+        if (!next) throw new Error("no configuration queued");
+        return next;
+      },
       createVisitorSession: async () => {
         fake.mints += 1;
         if (fake.holdRenewal) await fake.holdRenewal;
@@ -318,6 +325,7 @@ function rememberVisitor() {
 }
 
 beforeEach(() => {
+  fake.configs.length = 0;
   fake.asks.length = 0;
   fake.feedback.length = 0;
   fake.release = null;
@@ -396,6 +404,45 @@ describe("WidgetChat", () => {
     await expect
       .element(page.getByRole("alert").filter({ hasText: "Bygglovsregistret svarar inte" }))
       .toBeVisible();
+  });
+
+  test("a scheduled message shows at its start and goes at its end without a reload", async () => {
+    // Only the refresh cycle runs on fake time; the visitor session keeps its own.
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      const maintenance = {
+        id: "message-2",
+        message: "Planerat underhåll till 12:30.",
+        severity: "warning" as const,
+        starts_at: "2026-12-13T08:00:00Z",
+        ends_at: "2026-12-13T12:30:00Z"
+      };
+      fake.configs.push(
+        config({ operational_messages: [maintenance] }),
+        config({ operational_messages: [] })
+      );
+      renderApp({ operational_messages: [] });
+      const banner = () => page.getByRole("alert").filter({ hasText: "Planerat underhåll" });
+      await expect.element(composer()).toBeVisible();
+      await expect.element(banner()).not.toBeInTheDocument();
+
+      vi.advanceTimersByTime(ACTIVE_MESSAGES_REFRESH_MS);
+      await expect.element(banner()).toBeVisible();
+
+      vi.advanceTimersByTime(ACTIVE_MESSAGES_REFRESH_MS);
+      await expect.element(banner()).not.toBeInTheDocument();
+      expect(fake.configs).toHaveLength(0);
+
+      // A failed read keeps what shows.
+      fake.configs.push(config({ operational_messages: [maintenance] }));
+      vi.advanceTimersByTime(ACTIVE_MESSAGES_REFRESH_MS);
+      await expect.element(banner()).toBeVisible();
+      vi.advanceTimersByTime(ACTIVE_MESSAGES_REFRESH_MS);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await expect.element(banner()).toBeVisible();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test("offers no toggle for a description that fits on two lines", async () => {
