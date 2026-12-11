@@ -38,6 +38,8 @@
   import WidgetPersonaByline from "./WidgetPersonaByline.svelte";
   import WidgetQuestionBubble from "./WidgetQuestionBubble.svelte";
   import TypingIndicator from "$lib/features/chat/components/conversation/TypingIndicator.svelte";
+  import OperationalMessageBanners from "$lib/features/operational-messages/components/OperationalMessageBanners.svelte";
+  import { refreshActiveOperationalMessages } from "$lib/features/operational-messages/activeOperationalMessages";
 
   type Props = {
     config: WidgetPublicConfig;
@@ -105,6 +107,26 @@
     previewToken,
     persona
   }));
+
+  // A scheduled message shows at its start and goes at its end without a
+  // reload: the public configuration is read again on the same cadence as the
+  // app's banners. A failed read keeps what already shows.
+  let operationalMessages = $state(initial.config.operational_messages ?? []);
+  $effect(() => {
+    let current = true;
+    const stopRefreshing = refreshActiveOperationalMessages(() => {
+      initial.client
+        .config()
+        .then((loaded) => {
+          if (current) operationalMessages = loaded.operational_messages ?? [];
+        })
+        .catch(() => {});
+    });
+    return () => {
+      current = false;
+      stopRefreshing();
+    };
+  });
 
   const session = new VisitorSession({
     client: initial.client,
@@ -497,6 +519,12 @@
       {/if}
     </div>
   </header>
+
+  {#if operationalMessages.length}
+    <div class="shrink-0 px-4 pt-3">
+      <OperationalMessageBanners messages={operationalMessages} />
+    </div>
+  {/if}
 
   <!-- The conversation is the page's main landmark; header and footer frame it. -->
   <main class="widget-log min-h-0 flex-1 overflow-y-auto px-4 py-4" bind:this={log}>

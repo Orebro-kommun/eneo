@@ -4,6 +4,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { expectNoAxeViolations } from "@/test/axe";
 import { flushAnnouncements, renderInApp } from "@/test/render";
+import { ACTIVE_MESSAGES_REFRESH_MS } from "@/features/operational-messages/operational-messages";
 import { personaView } from "../persona";
 import { WidgetChat } from "./widget-chat";
 
@@ -601,4 +602,77 @@ describe("WidgetChat", () => {
       await expectNoAxeViolations(container);
     });
   });
+});
+
+it("shows the widget's operational messages above the conversation", async () => {
+  const { client } = fakeClient();
+  renderChat(
+    config({
+      operational_messages: [
+        {
+          id: "om-1",
+          message: "Tjänsten underhålls i kväll.",
+          severity: "warning",
+          starts_at: "2026-11-18T04:00:00Z",
+          ends_at: null
+        },
+        {
+          id: "om-2",
+          message: "Nya öppettider.",
+          severity: "info",
+          starts_at: "2026-11-18T04:00:00Z",
+          ends_at: null
+        }
+      ]
+    }),
+    client
+  );
+
+  expect(shownAlerts().join(" ")).toContain("Tjänsten underhålls i kväll.");
+  const status = screen
+    .getAllByRole("status")
+    .find((region) => region.textContent?.includes("Nya öppettider."));
+  expect(status?.textContent).toContain("Info");
+  // Between the header and the conversation.
+  const main = screen.getByRole("main", { name: "Kaffehjälpen" });
+  expect(status!.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+it("shows a scheduled message at its start and drops it at its end without a reload", async () => {
+  // Only the refresh cycle runs on fake time; the visitor session keeps its own.
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  try {
+    const maintenance = {
+      id: "om-3",
+      message: "Planerat underhåll till 12:30.",
+      severity: "warning" as const,
+      starts_at: "2026-12-13T08:00:00Z",
+      ends_at: "2026-12-13T12:30:00Z"
+    };
+    const { client } = fakeClient();
+    const read = vi.mocked(client.config);
+    read
+      .mockResolvedValueOnce(config({ operational_messages: [maintenance] }))
+      .mockResolvedValueOnce(config({ operational_messages: [] }))
+      .mockResolvedValueOnce(config({ operational_messages: [maintenance] }))
+      .mockRejectedValueOnce(new Error("offline"));
+    renderChat(config({ operational_messages: [] }), client);
+    const shown = () => shownAlerts().some((text) => text.includes("Planerat underhåll"));
+    expect(shown()).toBe(false);
+
+    await act(async () => vi.advanceTimersByTime(ACTIVE_MESSAGES_REFRESH_MS));
+    await waitFor(() => expect(shown()).toBe(true));
+
+    await act(async () => vi.advanceTimersByTime(ACTIVE_MESSAGES_REFRESH_MS));
+    await waitFor(() => expect(shown()).toBe(false));
+
+    // A failed read keeps what shows.
+    await act(async () => vi.advanceTimersByTime(ACTIVE_MESSAGES_REFRESH_MS));
+    await waitFor(() => expect(shown()).toBe(true));
+    await act(async () => vi.advanceTimersByTime(ACTIVE_MESSAGES_REFRESH_MS));
+    expect(read).toHaveBeenCalledTimes(4);
+    expect(shown()).toBe(true);
+  } finally {
+    vi.useRealTimers();
+  }
 });
