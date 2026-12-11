@@ -213,3 +213,40 @@ async def test_whats_new_toggle_reads_the_tenant_flag_and_writes_it():
     assert written == [("whats_new_enabled", False)]
     assert updated.whats_new_enabled is False
     assert (await service.get_settings()).whats_new_enabled is False
+
+
+async def test_onboarding_toggle_is_off_by_default_and_writes_the_tenant_flag():
+    class RecordingFlags(MockFeatureFlagService):
+        def __init__(self):
+            # No tenant row and a global row set to false, as after migration.
+            self.enabled = {"onboarding_enabled": False}
+
+        async def check_is_feature_enabled(self, feature_name: str, tenant_id=None):
+            return self.enabled.get(feature_name, False)
+
+    flags = RecordingFlags()
+    service = SettingService(
+        repo=MockRepo(),
+        user=TEST_USER,
+        ai_models_service=MockRepo(),
+        feature_flag_service=flags,
+        tenant_repo=MockTenantRepo(),
+        audit_service=MockAuditService(),
+        skill_repo=MagicMock(),
+    )
+    written: list[tuple[str, bool]] = []
+
+    async def record(*, name: str, enabled: bool) -> None:
+        written.append((name, enabled))
+        flags.enabled[name] = enabled
+
+    service._set_feature_flag_for_tenant = record  # type: ignore[method-assign]
+
+    assert SettingsPublic().onboarding_enabled is False
+    assert (await service.get_settings()).onboarding_enabled is False
+
+    updated = await service.update_onboarding_setting(enabled=True)
+
+    assert written == [("onboarding_enabled", True)]
+    assert updated.onboarding_enabled is True
+    assert (await service.get_settings()).onboarding_enabled is True

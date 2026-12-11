@@ -94,9 +94,15 @@ const data = {
   }
 } as unknown as PaletteData;
 
-const member: PalettePermissions = { canCreateSpace: false, isAdmin: false, adminGroups: [] };
+const member: PalettePermissions = {
+  canCreateSpace: false,
+  showSharedSpaces: true,
+  isAdmin: false,
+  adminGroups: []
+};
 const admin: PalettePermissions = {
   canCreateSpace: true,
+  showSharedSpaces: true,
   isAdmin: true,
   adminGroups: adminNavGroups({ usingTemplates: false, canManageModules: false })
 };
@@ -186,6 +192,16 @@ describe("buildPaletteEntries", () => {
     const models = forAdmin.find((entry) => entry.id === "admin:/admin/models");
     expect(models?.label).toBe("shell_palette_admin_page(models)");
     expect(forAdmin.find((entry) => entry.id === "admin:/admin/templates")).toBeUndefined();
+  });
+
+  it("leaves shared spaces and Skapa yta out at the standard level, keeping Personligt", () => {
+    const standard = { ...member, canCreateSpace: true, showSharedSpaces: false };
+    const ids = buildPaletteEntries(data, standard, t).map((entry) => entry.id);
+    expect(ids).toContain("space:personal");
+    expect(ids).not.toContain("space:s1");
+    expect(ids).not.toContain("action:create-space");
+    // Assistants in shared spaces are still found: only the way to the spaces is hidden.
+    expect(ids).toContain("assistant:a1");
   });
 });
 

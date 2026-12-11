@@ -30,6 +30,7 @@ import { Route as AppAccountApiKeysRouteImport } from "./routes/_app/account/api
 import { Route as AppAccountAppearanceRouteImport } from "./routes/_app/account/appearance"
 import { Route as AppAccountCopyFormatRouteImport } from "./routes/_app/account/copy-format"
 import { Route as AppAccountIntegrationsRouteImport } from "./routes/_app/account/integrations"
+import { Route as AppAccountLevelRouteImport } from "./routes/_app/account/level"
 import { Route as AppAccountPasswordRouteImport } from "./routes/_app/account/password"
 import { Route as AppAdminIndexRouteImport } from "./routes/_app/admin/index"
 import { Route as AppAdminApiKeysRouteImport } from "./routes/_app/admin/api-keys"
@@ -196,6 +197,11 @@ const AppAccountCopyFormatRoute = AppAccountCopyFormatRouteImport.update({
 const AppAccountIntegrationsRoute = AppAccountIntegrationsRouteImport.update({
   id: "/integrations",
   path: "/integrations",
+  getParentRoute: () => AppAccountRoute,
+} as any)
+const AppAccountLevelRoute = AppAccountLevelRouteImport.update({
+  id: "/level",
+  path: "/level",
   getParentRoute: () => AppAccountRoute,
 } as any)
 const AppAccountPasswordRoute = AppAccountPasswordRouteImport.update({
@@ -566,6 +572,7 @@ export interface FileRoutesByFullPath {
   "/account/appearance": typeof AppAccountAppearanceRoute
   "/account/copy-format": typeof AppAccountCopyFormatRoute
   "/account/integrations": typeof AppAccountIntegrationsRoute
+  "/account/level": typeof AppAccountLevelRoute
   "/account/password": typeof AppAccountPasswordRoute
   "/admin/api-keys": typeof AppAdminApiKeysRoute
   "/admin/audit-logs": typeof AppAdminAuditLogsRoute
@@ -649,6 +656,7 @@ export interface FileRoutesByTo {
   "/account/appearance": typeof AppAccountAppearanceRoute
   "/account/copy-format": typeof AppAccountCopyFormatRoute
   "/account/integrations": typeof AppAccountIntegrationsRoute
+  "/account/level": typeof AppAccountLevelRoute
   "/account/password": typeof AppAccountPasswordRoute
   "/admin/api-keys": typeof AppAdminApiKeysRoute
   "/admin/audit-logs": typeof AppAdminAuditLogsRoute
@@ -735,6 +743,7 @@ export interface FileRoutesById {
   "/_app/account/appearance": typeof AppAccountAppearanceRoute
   "/_app/account/copy-format": typeof AppAccountCopyFormatRoute
   "/_app/account/integrations": typeof AppAccountIntegrationsRoute
+  "/_app/account/level": typeof AppAccountLevelRoute
   "/_app/account/password": typeof AppAccountPasswordRoute
   "/_app/admin/api-keys": typeof AppAdminApiKeysRoute
   "/_app/admin/audit-logs": typeof AppAdminAuditLogsRoute
@@ -822,6 +831,7 @@ export interface FileRouteTypes {
     | "/account/appearance"
     | "/account/copy-format"
     | "/account/integrations"
+    | "/account/level"
     | "/account/password"
     | "/admin/api-keys"
     | "/admin/audit-logs"
@@ -905,6 +915,7 @@ export interface FileRouteTypes {
     | "/account/appearance"
     | "/account/copy-format"
     | "/account/integrations"
+    | "/account/level"
     | "/account/password"
     | "/admin/api-keys"
     | "/admin/audit-logs"
@@ -990,6 +1001,7 @@ export interface FileRouteTypes {
     | "/_app/account/appearance"
     | "/_app/account/copy-format"
     | "/_app/account/integrations"
+    | "/_app/account/level"
     | "/_app/account/password"
     | "/_app/admin/api-keys"
     | "/_app/admin/audit-logs"
@@ -1220,6 +1232,13 @@ declare module "@tanstack/react-router" {
       path: "/integrations"
       fullPath: "/account/integrations"
       preLoaderRoute: typeof AppAccountIntegrationsRouteImport
+      parentRoute: typeof AppAccountRoute
+    }
+    "/_app/account/level": {
+      id: "/_app/account/level"
+      path: "/level"
+      fullPath: "/account/level"
+      preLoaderRoute: typeof AppAccountLevelRouteImport
       parentRoute: typeof AppAccountRoute
     }
     "/_app/account/password": {
@@ -1741,6 +1760,7 @@ interface AppAccountRouteChildren {
   AppAccountAppearanceRoute: typeof AppAccountAppearanceRoute
   AppAccountCopyFormatRoute: typeof AppAccountCopyFormatRoute
   AppAccountIntegrationsRoute: typeof AppAccountIntegrationsRoute
+  AppAccountLevelRoute: typeof AppAccountLevelRoute
   AppAccountPasswordRoute: typeof AppAccountPasswordRoute
   AppAccountIndexRoute: typeof AppAccountIndexRoute
 }
@@ -1750,6 +1770,7 @@ const AppAccountRouteChildren: AppAccountRouteChildren = {
   AppAccountAppearanceRoute: AppAccountAppearanceRoute,
   AppAccountCopyFormatRoute: AppAccountCopyFormatRoute,
   AppAccountIntegrationsRoute: AppAccountIntegrationsRoute,
+  AppAccountLevelRoute: AppAccountLevelRoute,
   AppAccountPasswordRoute: AppAccountPasswordRoute,
   AppAccountIndexRoute: AppAccountIndexRoute,
 }

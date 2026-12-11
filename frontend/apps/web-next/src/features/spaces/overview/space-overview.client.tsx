@@ -6,6 +6,7 @@ import { useTranslations } from "use-intl";
 import { PageHeader } from "@/components/composites/page-header";
 import { useAppContext } from "@/components/providers/app-context";
 import { firstNameOf } from "@/features/chat/format";
+import { useSpaceSectionShown } from "@/features/onboarding/interface-level";
 import { useSectionHeadingLevels } from "@/features/spaces/frame/space-frame";
 import { OverviewApps } from "@/features/spaces/overview/overview-apps";
 import { OverviewAssistants } from "@/features/spaces/overview/overview-assistants";
@@ -50,10 +51,12 @@ export function SpaceOverview() {
 function OverviewLists() {
   const { space, can } = useSpace();
   const phone = usePhoneScreen();
+  // The standard level leaves the personal space's apps out, as its sidebar does.
+  const shown = useSpaceSectionShown(space);
   return (
     <div className="flex w-full min-w-0 flex-col gap-7">
       {!space.organization && can("read", "assistant") ? <OverviewAssistants /> : null}
-      {!space.organization && can("read", "app") ? <OverviewApps /> : null}
+      {!space.organization && can("read", "app") && shown("apps") ? <OverviewApps /> : null}
       {/* A phone has the Kunskap tab in the space's strip: its overview lists what to act on. */}
       {!phone && (can("read", "collection") || can("read", "website")) ? (
         <OverviewKnowledge />
@@ -68,6 +71,8 @@ function CountTiles() {
   const { space, can, routeId } = useSpace();
   const base = `/spaces/${routeId}`;
   const own = (item: { space_id: string }) => item.space_id === space.id;
+  // The standard level leaves the personal space's apps out, as its sidebar does.
+  const shown = useSpaceSectionShown(space);
 
   const tiles = [
     can("read", "assistant") && {
@@ -76,11 +81,12 @@ function CountTiles() {
         (space.applications?.assistants.count ?? 0) + (space.applications?.group_chats.count ?? 0),
       href: `${base}/assistants`
     },
-    can("read", "app") && {
-      title: t("apps"),
-      count: space.applications?.apps.count ?? 0,
-      href: `${base}/apps`
-    },
+    can("read", "app") &&
+      shown("apps") && {
+        title: t("apps"),
+        count: space.applications?.apps.count ?? 0,
+        href: `${base}/apps`
+      },
     can("read", "collection") && {
       title: t("collections"),
       count: space.knowledge.groups.items.filter(own).length,

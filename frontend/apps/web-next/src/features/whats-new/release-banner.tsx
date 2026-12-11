@@ -21,7 +21,10 @@ import { useOptionalWhatsNew } from "./whats-new-provider";
 export function WhatsNewBanner() {
   const whatsNew = useOptionalWhatsNew();
   const tour = useOptionalTour();
-  if (!whatsNew || !tour) return null;
+  // Not while the onboarding questions are open: the release is recorded as
+  // announced when the banner mounts, and the user has not seen it yet.
+  const onboardingRequired = useAppContext().onboarding.required;
+  if (!whatsNew || !tour || onboardingRequired) return null;
   return (
     <ReleaseBanner
       pendingRelease={whatsNew.pendingRelease ?? null}

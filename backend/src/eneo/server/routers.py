@@ -100,6 +100,7 @@ from eneo.object_content.deployment_policy_router import (
 from eneo.object_content.object_store_connection_router import (
     router as object_store_connection_router,
 )
+from eneo.onboarding.onboarding_router import router as onboarding_router
 from eneo.prompt_library.presentation.prompt_library_router import (
     router as prompt_library_router,
 )
@@ -696,6 +697,12 @@ router.include_router(
     whats_new_router,
     prefix="/whats-new",
     tags=["whats-new"],
+)
+# The level is personal UI state, so API keys (user-owned or service) are rejected.
+router.include_router(
+    onboarding_router,
+    prefix="/onboarding",
+    tags=["onboarding"],
 )
 router.include_router(
     sharepoint_webhook_router, prefix="/integrations", tags=["integrations"]

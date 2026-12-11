@@ -7,6 +7,7 @@ import { usePathname } from "@/lib/navigation";
 import { useTranslations } from "use-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAppContext } from "@/components/providers/app-context";
+import { useNavShown } from "@/features/onboarding/interface-level";
 import { useFocusRescue } from "@/lib/focus-rescue";
 import { cn } from "@/lib/utils";
 import { EneoIcon, EneoWordMark } from "./eneo-logo";
@@ -42,6 +43,7 @@ export function TopBar({
   const { openPalette } = useShell();
   const area = areaOf(usePathname());
   const isAdmin = can("admin");
+  const navShown = useNavShown();
   // The area holds the current page but is not it: aria-current="true", not
   // "page" (Astryx's default), so the page's own link stays the one "page".
   const current = (of: Area) =>
@@ -155,7 +157,13 @@ export function TopBar({
               href="/spaces/personal/chat"
               {...current("personal")}
             />
-            <TopNavItem label={t("shell_area_shared")} href="/spaces/list" {...current("shared")} />
+            {navShown("shared-spaces") && (
+              <TopNavItem
+                label={t("shell_area_shared")}
+                href="/spaces/list"
+                {...current("shared")}
+              />
+            )}
             {isAdmin && (
               <TopNavItem
                 label={t("organization")}
@@ -178,7 +186,10 @@ export function TopBar({
             {isAdmin && <TopNavItem label={t("admin")} href="/admin" {...current("admin")} />}
             <div className="ms-2 flex items-center gap-1">
               <NotificationBells />
-              <ProfileMenu inTopBar withHelpCenter={!hasSideNav} />
+              {/* The onboarding tour's stop at the profile's menu, as in a tablet's SideNav. */}
+              <span className="flex" data-tour="onboarding-profile-menu">
+                <ProfileMenu inTopBar withHelpCenter={!hasSideNav} />
+              </span>
             </div>
           </>
         }

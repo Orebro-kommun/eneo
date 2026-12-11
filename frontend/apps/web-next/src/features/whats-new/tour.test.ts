@@ -5,7 +5,7 @@ import type { ReleaseEntry } from "@eneo/whats-new";
 const driverMock = vi.hoisted(() => vi.fn());
 vi.mock("driver.js", () => ({ driver: driverMock }));
 
-import { runTour } from "./tour";
+import { runStops, runTour } from "./tour";
 
 const entry = (id: string, href: string): ReleaseEntry => ({
   id,
@@ -82,5 +82,30 @@ describe("What's new tour", () => {
       )
     ).toBe("completed");
     expect(navigate).toHaveBeenCalledExactlyOnceWith("/admin/modules");
+  });
+});
+
+describe("runStops", () => {
+  const { done, next, previous, progress } = labels;
+
+  it("highlights the anchor on screen when a hidden layout carries it too", async () => {
+    const navigate = vi.fn((href: string) => {
+      window.history.pushState(null, "", href);
+      document.body.innerHTML =
+        '<button data-tour="new" id="phone"></button><button data-tour="new" id="desktop"></button>';
+      const phone = document.getElementById("phone")!;
+      phone.checkVisibility = () => false;
+    });
+    await runStops(
+      [{ href: "/spaces/personal/chat", anchor: "new", body: "Ny konversation" }],
+      { done, next, previous, progress },
+      navigate,
+      new AbortController().signal
+    );
+    const [options] = driverMock.mock.calls[0] as [
+      { steps: { element: HTMLElement; popover: { title?: string; description: string } }[] }
+    ];
+    expect(options.steps[0]?.element.id).toBe("desktop");
+    expect(options.steps[0]?.popover).toEqual({ title: undefined, description: "Ny konversation" });
   });
 });

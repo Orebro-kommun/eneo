@@ -304,6 +304,8 @@ from eneo.modules.module_installation_service import ModuleInstallationService
 from eneo.modules.module_repo import ModuleRepository
 from eneo.object_content.content_service import ObjectContentService
 from eneo.object_content.runtime import object_content_runtime
+from eneo.onboarding.onboarding_repo import OnboardingRepository
+from eneo.onboarding.onboarding_service import OnboardingService
 from eneo.prompt_library.application.prompt_library_service import (
     PromptLibraryService,
 )
@@ -693,6 +695,7 @@ class Container(containers.DeclarativeContainer):
     tenant_repo: providers.Factory[TenantRepository] = providers.Factory(
         TenantRepository, session=session, encryption_service=encryption_service
     )
+    onboarding_repo = providers.Factory(OnboardingRepository, session=session)
     settings_repo = providers.Factory(SettingsRepository, session=session)
     whats_new_repo = providers.Factory(WhatsNewRepository, session=session)
     prompt_repo = providers.Factory(
@@ -1225,6 +1228,12 @@ class Container(containers.DeclarativeContainer):
         WhatsNewService,
         user=user,
         repo=whats_new_repo,
+    )
+    onboarding_service = providers.Factory(
+        OnboardingService,
+        user=user,
+        repo=onboarding_repo,
+        feature_flag_service=feature_flag_service,
     )
     role_service = providers.Factory(
         RolesService, user=user, repo=role_repo, user_repo=user_repo

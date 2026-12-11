@@ -17,6 +17,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useTouchTablet } from "@/lib/hooks/use-media-match";
 import { EntityAvatar } from "@/components/composites/entity-avatar";
 import { useAppContext } from "@/components/providers/app-context";
+import { useNavShown } from "@/features/onboarding/interface-level";
 import { cn } from "@/lib/utils";
 import { useNavSpaces, useNavTarget, useRecentConversations } from "./nav-data";
 import { NAV_ITEM_CLASSES, SECONDARY_LINK_CLASSES } from "./nav-styles";
@@ -237,12 +238,13 @@ function RecentSection() {
 /**
  * The areas in the top bar's order, for touch: Personligt, Delat with the
  * shared spaces (most people's work: invited to a space), and Organisation
- * for admins; then Senaste.
+ * for admins; then Senaste. The standard level leaves Delat out.
  */
 export function MainSections() {
   const t = useTranslations();
   const target = useNavTarget();
   const { can } = useAppContext();
+  const navShown = useNavShown();
   return (
     <div className="flex flex-col gap-3">
       <div className={NAV_ITEM_CLASSES}>
@@ -253,7 +255,7 @@ export function MainSections() {
           isSelected={target.kind === "space" && target.routeId === "personal"}
         />
       </div>
-      <SpacesSection />
+      {navShown("shared-spaces") ? <SpacesSection /> : null}
       {can("admin") ? (
         <div className={NAV_ITEM_CLASSES}>
           <SideNavItem

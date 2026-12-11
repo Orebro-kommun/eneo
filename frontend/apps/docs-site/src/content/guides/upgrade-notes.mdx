@@ -119,6 +119,7 @@ flowchart TB
 | Svelte `GET /logout` shows a sign-out button | Users of `/logout` links | Nothing |
 | [`TRUSTED_PROXY_COUNT` counts proxies exactly](#trusted-proxy-count) | More than one proxy, or nginx | Set it to the proxy count |
 | [The React web app runs on the main host](#react-web-app-main-host) | Reference Compose file users | Choose React or Svelte |
+| Onboarding and levels in the React app: two questions at first sign-in give each user the standard level, which leaves some features out of the menus, or the advanced level. Off by default; migrations add the table `onboarding_state` and the flag `onboarding_enabled`, and the endpoints under `/api/v1/onboarding/` are new. The Svelte app is unchanged | Administrators of the React app; API consumers | Nothing; turn it on under Administration › Settings, Onboarding and levels |
 | [HTTP hardening](#http-hardening) | Proxies that set HSTS or CSP | Decide who owns HSTS and CSP |
 | Password login: a correct password for an inactive account or suspended organisation answers `403` (9019, 9025) instead of `500`; `422` lists only `loc`, `type` and `msg`; an unexpected failure answers `500` with code `login_unavailable` | Password API clients | Handle the two codes; update `422` parsing |
 | [Password lifecycle](#password-lifecycle) | Seeded users, password integrations | Check `DEFAULT_USER_PASSWORD` |

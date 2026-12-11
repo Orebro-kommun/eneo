@@ -6,6 +6,7 @@ import { loadSession, sessionKeys } from "./session";
 
 const ME = "/api/v1/users/me/";
 const WHATS_NEW = "/api/v1/whats-new/state/";
+const ONBOARDING = "/api/v1/onboarding/state/";
 const signedIn = testAppContext();
 
 // The backend's answers; a test turns one into a failure.
@@ -16,7 +17,8 @@ const answers: Record<string, unknown> = {
   "/api/v1/settings/": signedIn.settings,
   "/api/v1/auth/federation-status": signedIn.federationStatus,
   "/api/v1/limits/": signedIn.limits,
-  [WHATS_NEW]: { seen_version: "1.0.0", announced_version: "1.0.0" }
+  [WHATS_NEW]: { seen_version: "1.0.0", announced_version: "1.0.0" },
+  [ONBOARDING]: { required: false, level: "advanced" }
 };
 const get = vi.fn(async (path: string) => {
   const response = new Response(null, { status: failing.has(path) ? 500 : 200 });
@@ -31,7 +33,7 @@ beforeEach(() => {
 
 const requested = () => get.mock.calls.map(([path]) => path).sort();
 
-it("loads the six session resources, not the backend version", async () => {
+it("loads the seven session resources, not the backend version", async () => {
   const queryClient = testQueryClient();
 
   await loadSession(queryClient, api);
@@ -47,6 +49,16 @@ it("loads an unavailable What's new state as null: unknown markers, not a first 
   await loadSession(queryClient, api);
 
   expect(queryClient.getQueryData(sessionKeys.whatsNew)).toBeNull();
+});
+
+it("loads an unavailable onboarding state as null, and the app still loads", async () => {
+  failing.add(ONBOARDING);
+  const queryClient = testQueryClient();
+
+  await loadSession(queryClient, api);
+
+  expect(queryClient.getQueryData(sessionKeys.onboarding)).toBeNull();
+  expect(queryClient.getQueryData(sessionKeys.me)).toEqual(signedIn.user);
 });
 
 it("fails to load when a required resource fails", async () => {

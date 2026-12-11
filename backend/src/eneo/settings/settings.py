@@ -48,6 +48,10 @@ class SettingsPublic(SettingsBase):
     # menu indicator. Opt-out: organisations that do not want release
     # communication in the product turn it off.
     whats_new_enabled: bool = True
+    # Per-tenant toggle for the onboarding questions and the standard and
+    # advanced levels in web-next. Opt-in: an upgrade must not send every
+    # user through the questions, so organisations turn it on themselves.
+    onboarding_enabled: bool = False
     # Read-only: whether signed file-reference URLs can be minted (a reference
     # base URL or public origin is configured). Gates UI that only makes sense
     # with them (e.g. the assistant inline-file-text toggle). Computed from

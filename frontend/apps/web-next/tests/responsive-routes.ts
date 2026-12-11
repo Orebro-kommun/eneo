@@ -39,6 +39,7 @@ export const ROUTES: Record<string, Entry> = {
   "/account/appearance": open("/account/appearance"),
   "/account/copy-format": open("/account/copy-format"),
   "/account/integrations": open("/account/integrations"),
+  "/account/level": open("/account/level"),
   "/account/password": open("/account/password"),
   "/admin": open("/admin"),
   "/admin/api-keys": open("/admin/api-keys"),

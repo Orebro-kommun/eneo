@@ -96,10 +96,14 @@ afterEach(async () => {
   route.space.applications = null;
 });
 
-function renderRoute(url = "/spaces/space-1/chat", permissions: string[] = []) {
+function renderRoute(
+  url = "/spaces/space-1/chat",
+  permissions: string[] = [],
+  context: Parameters<typeof testAppContext>[0] = {}
+) {
   return renderInApp(<SpaceChat />, {
     route: url,
-    appContext: testAppContext({ permissions: permissions as never })
+    appContext: testAppContext({ ...context, permissions: permissions as never })
   });
 }
 
@@ -392,6 +396,17 @@ describe("SpaceChat", () => {
       .getByRole("textbox", { name: "Fråga Personlig assistent" })
       .closest("[data-clear-of-toasts]") as HTMLElement;
     expect(within(composer).getByRole("button", { name: /^Skills/ })).toBe(skills);
+  });
+
+  it("leaves the personal chat's Skills out of the composer at the standard level", async () => {
+    Object.assign(route.space, personalSpace);
+    renderRoute("/spaces/personal/chat", ["personal_chat", "personal_skills"], {
+      settings: { onboarding_enabled: true },
+      onboarding: { level: "standard" }
+    });
+
+    await screen.findByRole("textbox", { name: "Fråga Personlig assistent" });
+    expect(screen.queryByRole("button", { name: /^Skills/ })).toBeNull();
   });
 
   it("shows no reasoning picker when the policy keeps the level fixed", async () => {

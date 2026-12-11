@@ -16,6 +16,7 @@ const SETTINGS = "/api/v1/settings/";
 const FEDERATION = "/api/v1/auth/federation-status";
 const LIMITS = "/api/v1/limits/";
 const WHATS_NEW = "/api/v1/whats-new/state/";
+const ONBOARDING = "/api/v1/onboarding/state/";
 
 type Reply = { status: number; body: unknown };
 const ok = (body: unknown): Reply => ({ status: 200, body });
@@ -58,7 +59,8 @@ beforeEach(() => {
     [SETTINGS, ok(signedIn.settings)],
     [FEDERATION, ok(signedIn.federationStatus)],
     [LIMITS, ok(signedIn.limits)],
-    [WHATS_NEW, ok({ seen_version: "1.0.0", announced_version: "1.0.0" })]
+    [WHATS_NEW, ok({ seen_version: "1.0.0", announced_version: "1.0.0" })],
+    [ONBOARDING, ok({ required: false, level: "advanced" })]
   ]);
 });
 
@@ -137,7 +139,9 @@ it("keeps the context value when a refetch answers the same, so consumers need n
   await settle();
   rerender();
 
-  expect(requested()).toEqual([ME, TENANT, SETTINGS, FEDERATION, LIMITS, WHATS_NEW].sort());
+  expect(requested()).toEqual(
+    [ME, TENANT, SETTINGS, FEDERATION, LIMITS, WHATS_NEW, ONBOARDING].sort()
+  );
   expect(contextValues.at(-1)).toBe(before);
 });
 

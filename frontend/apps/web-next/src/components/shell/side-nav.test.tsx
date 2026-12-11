@@ -122,11 +122,15 @@ function renderNav({
   variant = "main" as NavVariant,
   permissions = [] as Permission[],
   conversations = CONVERSATIONS,
-  shell = { ...noopShell, openPalette: vi.fn(), openCreateSpace: vi.fn() }
+  shell = { ...noopShell, openPalette: vi.fn(), openCreateSpace: vi.fn() },
+  level = null as "standard" | "advanced" | null
 } = {}) {
   const utils = renderInApp(<RailedSideNav variant={variant} navId="side-nav" />, {
     queryClient: seededClient({ conversations }),
-    appContext: testAppContext({ permissions }),
+    appContext: testAppContext({
+      permissions,
+      ...(level ? { settings: { onboarding_enabled: true }, onboarding: { level } } : {})
+    }),
     shell
   });
   return { ...utils, shell };
@@ -254,6 +258,15 @@ describe("DesktopSideNav (main)", () => {
     // With a mouse the top bar (top-bar.tsx) carries them beside the SideNav.
     expect(screen.queryByRole("link", { name: "Administration" })).toBeNull();
     expect(screen.queryByRole("button", { name: /konto och inställningar/ })).toBeNull();
+  });
+
+  it("leaves Delat out at the standard level, keeping Personligt and Senaste", () => {
+    renderNav({ level: "standard" });
+    expect(screen.getByRole("link", { name: "Personligt" })).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Delat" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Dina ytor" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Skapa yta" })).toBeNull();
+    expect(screen.getByRole("group", { name: "Senaste" })).toBeTruthy();
   });
 
   it("marks the current page, one destination at a time", () => {

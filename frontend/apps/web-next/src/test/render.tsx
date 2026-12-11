@@ -63,6 +63,7 @@ type AppContextOverrides = { [Key in keyof AppContextData]?: Partial<AppContextD
  * permissions. Each field merges its overrides into the default.
  *
  * @example testAppContext({ permissions: ["admin"], settings: { using_templates: true } })
+ * @example testAppContext({ settings: { onboarding_enabled: true }, onboarding: { level: "standard" } })
  */
 export function testAppContext({
   permissions = [],
@@ -87,6 +88,7 @@ export function testAppContext({
     federationStatus: { has_multi_tenant_federation: false },
     featureFlags: { federation: false },
     limits: { attachments: { formats: [] }, info_blobs: { formats: [] } },
+    onboarding: { required: false, level: null },
     links: { accessibilityStatement: null, helpCenter: null, legacyApp: null },
     versions: { frontend: "0.1.0", backend: "1.2.3" }
   };

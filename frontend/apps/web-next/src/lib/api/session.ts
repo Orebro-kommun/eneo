@@ -6,7 +6,8 @@ import { readCached } from "./query";
 
 /**
  * The signed-in session's resources: the user, their organisation and its
- * settings, federation status, upload limits and the What's new markers. One
+ * settings, federation status, upload limits, the What's new markers and the
+ * onboarding state (the user's standard or advanced level). One
  * query each, under the key every other reader uses (keys mirror the backend
  * paths; ["users", "me"] is also refetched, for the quota, when a job
  * finishes and when the upload dialog opens). The backend version is not one:
@@ -18,7 +19,8 @@ export const sessionKeys = {
   settings: ["settings"],
   federationStatus: ["auth", "federation-status"],
   limits: ["limits"],
-  whatsNew: ["whats-new", "state"]
+  whatsNew: ["whats-new", "state"],
+  onboarding: ["onboarding", "state"]
 } as const;
 
 /*
@@ -61,6 +63,13 @@ export function sessionQueries(api: EneoClient) {
       // null: unavailable when the session loaded (see loadSession).
       queryFn: (): Promise<Schema<"WhatsNewStatePublic"> | null> =>
         unwrap(api.GET("/api/v1/whats-new/state/"))
+    }),
+    onboarding: queryOptions({
+      ...held,
+      queryKey: sessionKeys.onboarding,
+      // null: unavailable when the session loaded (see loadSession).
+      queryFn: (): Promise<Schema<"OnboardingStatePublic"> | null> =>
+        unwrap(api.GET("/api/v1/onboarding/state/"))
     })
   };
 }
@@ -85,6 +94,13 @@ export async function loadSession(queryClient: QueryClient, api: EneoClient): Pr
     readCached(queryClient, session.whatsNew).catch(() => {
       if (queryClient.getQueryData(sessionKeys.whatsNew) === undefined) {
         queryClient.setQueryData(sessionKeys.whatsNew, null, { updatedAt: 0 });
+      }
+    }),
+    // Optional too: the level only hides navigation, so an unknown state shows
+    // everything (the advanced level) rather than blocking the app.
+    readCached(queryClient, session.onboarding).catch(() => {
+      if (queryClient.getQueryData(sessionKeys.onboarding) === undefined) {
+        queryClient.setQueryData(sessionKeys.onboarding, null, { updatedAt: 0 });
       }
     })
   ]);

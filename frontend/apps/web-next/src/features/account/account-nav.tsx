@@ -1,21 +1,31 @@
 import { Tab, TabList } from "@astryxdesign/core/TabList";
 import { usePathname } from "@/lib/navigation";
 import { useTranslations } from "use-intl";
+import { useNavShown } from "@/features/onboarding/interface-level";
 
-const PROFILE_PAGES = ["/account/appearance", "/account/copy-format", "/account/password"];
+const PROFILE_PAGES = [
+  "/account/appearance",
+  "/account/copy-format",
+  "/account/level",
+  "/account/password"
+];
 
 /**
  * Account sub-pages as Astryx tabs in their navigation pattern: a named `nav`
- * landmark of links with the current page marked `aria-current`.
+ * landmark of links with the current page marked `aria-current`. The standard
+ * level leaves API-nycklar and Integrationer out.
  */
 export function AccountNav() {
   const t = useTranslations();
   const pathname = usePathname();
+  const navShown = useNavShown();
 
   const items = [
     { href: "/account", label: t("profile") },
-    { href: "/account/api-keys", label: t("api_keys") },
-    { href: "/account/integrations", label: t("integrations") }
+    ...(navShown("api-keys") ? [{ href: "/account/api-keys", label: t("api_keys") }] : []),
+    ...(navShown("integrations")
+      ? [{ href: "/account/integrations", label: t("integrations") }]
+      : [])
   ];
   // Konto's own pages below 1024 px hold what Profil holds: there, at this width too.
   const current =
