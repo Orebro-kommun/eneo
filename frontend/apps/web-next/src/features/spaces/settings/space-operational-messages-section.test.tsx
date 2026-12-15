@@ -115,7 +115,7 @@ describe("SpaceOperationalMessagesSection", () => {
     expect(publicSwitch(dialog).checked).toBe(true);
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Spara" }));
-    const assistant = within(dialog).getByRole("button", { name: /^Assistent/ });
+    const assistant = within(dialog).getByRole("combobox", { name: /^Assistent/ });
     expect(document.activeElement).toBe(assistant);
     expect(within(dialog).getByText("Välj en assistent.")).toBeTruthy();
     expect(api.POST).not.toHaveBeenCalled();

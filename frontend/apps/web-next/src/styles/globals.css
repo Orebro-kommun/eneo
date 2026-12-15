@@ -871,6 +871,12 @@
     background-color: HighlightText;
   }
 
+  /* An Astryx dialog is set apart by its shadow and fill alone; both are gone
+     here, so the page behind runs into the form. Give it the text colour's edge. */
+  dialog.astryx-dialog[open] {
+    border: 1px solid CanvasText;
+  }
+
   /* A filled badge keeps its shape with the text colour's border. */
   [data-slot="badge"]:not([data-variant="outline"]) {
     border-color: CanvasText;

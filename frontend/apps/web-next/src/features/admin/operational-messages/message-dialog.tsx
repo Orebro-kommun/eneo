@@ -288,7 +288,6 @@ function MessageForm({
               onChange={(scopeId) => update({ scopeId })}
               isRequired
               isLoading={models.isPending}
-              hasSearch
               htmlName="scope_id"
               status={status(problems.target)}
               statusVariant="detached"
@@ -307,7 +306,6 @@ function MessageForm({
               onChange={(scopeId) => update({ scopeId })}
               isRequired
               isLoading={providers.isPending}
-              hasSearch
               htmlName="scope_id"
               status={status(problems.target)}
               statusVariant="detached"
@@ -325,7 +323,6 @@ function MessageForm({
               value={draft.scopeId}
               onChange={(scopeId) => update({ scopeId })}
               isRequired
-              hasSearch
               htmlName="scope_id"
               status={status(problems.target)}
               statusVariant="detached"

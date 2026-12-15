@@ -382,7 +382,7 @@ describe("OperationalMessagesPage", () => {
     fireEvent.click(within(dialog).getByRole("switch", { name: /^Inget slut/ }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Spara" }));
 
-    const model = within(dialog).getByRole("button", { name: /^Modell/ });
+    const model = within(dialog).getByRole("combobox", { name: /^Modell/ });
     expect(document.activeElement).toBe(model);
     expect(within(dialog).getByText("Välj en modell.")).toBeTruthy();
     expect(api.POST).not.toHaveBeenCalled();
@@ -417,14 +417,14 @@ describe("OperationalMessagesPage", () => {
     });
     fireEvent.click(within(dialog).getByRole("switch", { name: /^Inget slut/ }));
 
-    fireEvent.click(within(dialog).getByRole("button", { name: /^Modell/ }));
+    fireEvent.click(within(dialog).getByRole("combobox", { name: /^Modell/ }));
     fireEvent.click(await screen.findByRole("option", { name: "GPT-5" }));
     fireEvent.click(
       within(dialog).getByRole("radio", { name: "De som använder en leverantörs modeller" })
     );
     fireEvent.click(within(dialog).getByRole("button", { name: "Spara" }));
 
-    const provider = within(dialog).getByRole("button", { name: /^Leverantör/ });
+    const provider = within(dialog).getByRole("combobox", { name: /^Leverantör/ });
     expect(document.activeElement).toBe(provider);
     expect(within(dialog).getByText("Välj en leverantör.")).toBeTruthy();
     expect(api.POST).not.toHaveBeenCalled();
