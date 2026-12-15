@@ -48,7 +48,8 @@
 </script>
 
 {#if messages.length > 0}
-  <div class="shrink-0 px-4 pt-3 md:px-8">
+  <!-- Rendered above the composer: the composer's width, flush with it. -->
+  <div class="mx-auto w-full max-w-[74ch] min-w-0 px-4 pt-2 md:px-0 md:pt-0">
     <OperationalMessageBanners {messages} />
   </div>
 {/if}

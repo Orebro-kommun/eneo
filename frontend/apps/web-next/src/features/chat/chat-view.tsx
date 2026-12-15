@@ -230,6 +230,13 @@ type ChatViewProps = {
   onActivityChange: (next: ActivityState | null) => void;
   /** The row the side panel measures, and whether the conversation is on screen. */
   layout?: SidePanelLayout;
+  /**
+   * Shown directly above the composer wherever it sits (centred at the start,
+   * docked once the conversation starts), e.g. the assistant's operational
+   * messages. It stays next to the composer: a failed first question's error
+   * shows above it. Renders nothing when it renders nothing.
+   */
+  composerNotice?: ReactNode;
 };
 
 /**
@@ -263,7 +270,8 @@ function ConversationView({
   withSkills = false,
   activity,
   onActivityChange,
-  layout
+  layout,
+  composerNotice
 }: ChatViewProps) {
   const t = useTranslations();
   const locale = useLocale();
@@ -1208,7 +1216,9 @@ function ConversationView({
                   {...trackStartFocus}
                   className="flex w-full flex-col gap-3"
                 >
+                  {/* The error goes above the notice, so the notice never moves off the composer. */}
                   {errorNotice}
+                  {composerNotice}
                   <Composer {...composerProps} variant="start" textareaRef={startTextareaRef} />
                 </div>
               )
@@ -1225,6 +1235,7 @@ function ConversationView({
               className="mx-auto flex w-full max-w-[680px] flex-col gap-3"
             >
               {errorNotice}
+              {composerNotice}
               <Composer {...composerProps} beforeAnswer textareaRef={startDockTextareaRef} />
             </div>
           </ComposerDock>
@@ -1303,7 +1314,8 @@ function ConversationView({
             sheetOver={sheetOver}
             sheetOpener={activityTrigger}
             composer={
-              <div ref={dockElement} className="mx-auto w-full max-w-[680px]">
+              <div ref={dockElement} className="mx-auto flex w-full max-w-[680px] flex-col gap-3">
+                {composerNotice}
                 {decisionBar ? (
                   <ToolDecisionBar data={decisionBar} assistantName={partnerName} />
                 ) : (

@@ -231,13 +231,15 @@ function Harness({
   onTitle,
   chatPartner = partner,
   initialMessages,
-  modelSelector
+  modelSelector,
+  composerNotice
 }: {
   onSessionCreated?: (id: string) => void;
   onTitle?: (title: string) => void;
   chatPartner?: ChatPartner;
   initialMessages?: EneoUIMessage[];
   modelSelector?: ReactNode;
+  composerNotice?: ReactNode;
 }) {
   const [activity, setActivity] = useState<ActivityState | null>(null);
   return (
@@ -247,6 +249,7 @@ function Harness({
       activity={activity}
       onActivityChange={setActivity}
       onSessionCreated={onSessionCreated}
+      composerNotice={composerNotice}
       onTitle={onTitle}
       modelSelector={modelSelector}
     />
@@ -888,6 +891,17 @@ describe("ChatView when generation fails", () => {
     expect(screen.queryByText(message)).toBeNull();
     expect(spies.announce).toHaveBeenLastCalledWith("Något gick fel. Försök igen.");
     expect(spies.sent).toHaveLength(2);
+  });
+
+  it("shows a failed first question's error above the composer notice, never between it and the composer", async () => {
+    renderInApp(<Harness composerNotice={<p>Leverantören har driftstörningar.</p>} />);
+    ask("Vilken gräns gäller?");
+
+    const error = await screen.findByText("Något gick fel. Försök igen.");
+    const notice = screen.getByText("Leverantören har driftstörningar.");
+    const field = screen.getByRole("textbox", { name: /^Fråga / });
+    expect(error.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(notice.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("never shows a JSON error body", async () => {

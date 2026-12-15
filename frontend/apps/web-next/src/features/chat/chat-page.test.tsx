@@ -725,7 +725,7 @@ describe("ChatPage while an answer streams", () => {
   });
 });
 
-it("shows the operational messages for the assistant above the conversation", async () => {
+it("shows the operational messages for the assistant above the composer", async () => {
   renderPage(null);
 
   const alert = await screen.findByRole("alert");
@@ -735,4 +735,9 @@ it("shows the operational messages for the assistant above the conversation", as
     params: { query: { assistant_id: "assistant-1" } }
   });
   expect(document.getElementById(CHAT_PANEL_IDS.chat)!.contains(alert)).toBe(true);
+  // Anchored to the composer: in its container, and before the question field.
+  const composer = alert.closest("[data-start-composer]")!;
+  expect(composer).not.toBeNull();
+  const field = within(composer as HTMLElement).getByRole("textbox");
+  expect(alert.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });

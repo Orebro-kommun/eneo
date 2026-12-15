@@ -117,6 +117,11 @@
   <title>Eneo.ai – {data.currentSpace.personal ? m.personal() : data.currentSpace.name}</title>
 </svelte:head>
 
+{#snippet composerNotice()}
+  <!-- Messages for this assistant, its space, its model or its provider, anchored to the composer. -->
+  <AssistantOperationalMessages assistantId={chat.partner.id} />
+{/snippet}
+
 {#snippet defaultAssistantWelcomeMessage()}
   <div class="max-w-[640px]">
     <div class="relative">
@@ -178,13 +183,13 @@
         <Page.Main>
           <Page.Tab id="chat">
             <div class="flex h-full min-h-0 flex-col">
-              <AssistantOperationalMessages assistantId={chat.partner.id} />
               <div class="min-h-0 flex-1">
                 <ConversationView
                   onNewConversation={startNewConversation}
                   children={chat.partner.type === "default-assistant"
                     ? defaultAssistantWelcomeMessage
                     : undefined}
+                  {composerNotice}
                 ></ConversationView>
               </div>
             </div>

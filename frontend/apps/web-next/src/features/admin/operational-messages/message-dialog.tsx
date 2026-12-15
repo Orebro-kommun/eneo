@@ -421,9 +421,17 @@ export function MessageDialog({
     : t("operational_messages_create_title");
 
   return (
-    <Dialog isOpen={open} onOpenChange={requestOpenChange} purpose="form" width={640}>
+    // Layout's default `fill` height reads the dialog's max height and scrolls
+    // the form between the fixed header and buttons; `auto` would let it grow
+    // past the dialog, which clips it.
+    <Dialog
+      isOpen={open}
+      onOpenChange={requestOpenChange}
+      purpose="form"
+      width={640}
+      maxHeight="90dvh"
+    >
       <Layout
-        height="auto"
         header={<DialogHeader title={title} onOpenChange={requestOpenChange} />}
         content={
           open ? (

@@ -422,10 +422,6 @@ export function ChatPage({
             tabIndex={-1}
             className="focus-visible:outline-ring flex min-h-0 min-w-0 flex-1 flex-col focus-visible:outline-2 focus-visible:-outline-offset-2"
           >
-            {/* Messages for this assistant, its space or its model, above the conversation. */}
-            <div className="mx-auto w-full max-w-[760px] shrink-0">
-              <AssistantOperationalMessagesBanner assistantId={partner.id} />
-            </div>
             {active ? (
               <ChatView
                 key={active.key}
@@ -457,6 +453,14 @@ export function ChatPage({
                   row: rowRef,
                   hidden: viewTab !== "chat"
                 }}
+                // Messages for this assistant, its space, its model or its provider,
+                // anchored to the composer so they sit where the question is asked.
+                composerNotice={
+                  <AssistantOperationalMessagesBanner
+                    assistantId={partner.id}
+                    className="m-0 lg:m-0"
+                  />
+                }
               />
             ) : detail.isError ? (
               <div className="flex flex-col items-center gap-3 p-6 text-center">

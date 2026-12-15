@@ -47,10 +47,15 @@
 
   type Props = {
     children?: Snippet;
+    /**
+     * Shown directly above the composer, e.g. the assistant's operational
+     * messages, so they stay with the question field as the conversation scrolls.
+     */
+    composerNotice?: Snippet;
     onNewConversation?: () => void;
   };
 
-  let { children, onNewConversation }: Props = $props();
+  let { children, composerNotice, onNewConversation }: Props = $props();
 
   const chat = getChatService();
   const uploadGroups = $derived(conversationUploadGroups(chat.currentConversation.messages ?? []));
@@ -430,6 +435,7 @@
             </Tooltip.Root>
           </div>
         {/if}
+        {@render composerNotice?.()}
         <ChatComposer {scrollToBottom} {onNewConversation}></ChatComposer>
       </div>
     </div>
