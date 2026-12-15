@@ -80,6 +80,7 @@ class TestWrite:
             OperationalMessageScope.SPACE,
             OperationalMessageScope.ASSISTANT,
             OperationalMessageScope.MODEL,
+            OperationalMessageScope.PROVIDER,
         ],
     )
     def test_other_targets_need_an_id(self, scope_type):
@@ -173,11 +174,20 @@ class TestService:
             await service.delete(message_id)
         repo.get.assert_awaited_with(message_id, user.tenant_id)
 
-    async def test_target_must_exist_in_tenant(self):
-        service, _, repo = _service(permissions=[Permission.ADMIN])
-        repo.model_exists.return_value = False
+    @pytest.mark.parametrize(
+        ("scope_type", "check"),
+        [
+            (OperationalMessageScope.MODEL, "model_exists"),
+            (OperationalMessageScope.PROVIDER, "provider_exists"),
+        ],
+    )
+    async def test_target_must_exist_in_tenant(self, scope_type, check):
+        service, user, repo = _service(permissions=[Permission.ADMIN])
+        getattr(repo, check).return_value = False
+        target = uuid4()
         with pytest.raises(BadRequestException):
-            await service.create(_write(OperationalMessageScope.MODEL, uuid4()))
+            await service.create(_write(scope_type, target))
+        getattr(repo, check).assert_awaited_once_with(user.tenant_id, target)
         repo.add.assert_not_awaited()
 
     @pytest.mark.parametrize(
@@ -296,6 +306,7 @@ class TestSpaceAdmin:
         [
             lambda space_id: _write(),
             lambda space_id: _write(OperationalMessageScope.MODEL, uuid4()),
+            lambda space_id: _write(OperationalMessageScope.PROVIDER, uuid4()),
             lambda space_id: _write(OperationalMessageScope.SPACE, uuid4()),
             lambda space_id: _write(OperationalMessageScope.ASSISTANT, uuid4()),
         ],

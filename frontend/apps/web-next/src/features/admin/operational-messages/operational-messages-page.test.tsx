@@ -112,9 +112,19 @@ beforeEach(() => {
   api.GET.mockImplementation(get(messages));
 });
 
-/** The admin list, and the completion models the model target picks from. */
+const providers = [
+  { id: "provider-1", name: "Azure Sverige" },
+  { id: "provider-2", name: "Berget" }
+];
+
+/** The admin list, and the models and providers the targets pick from. */
 function get(items: unknown[]) {
-  return (path: string) => (path === "/api/v1/ai-models/" ? ok(models) : ok({ items }));
+  return (path: string) =>
+    path === "/api/v1/ai-models/"
+      ? ok(models)
+      : path === "/api/v1/admin/model-providers/"
+        ? ok(providers)
+        : ok({ items });
 }
 
 const ORG_TABLE = "Hela organisationen (1)";
@@ -393,6 +403,43 @@ describe("OperationalMessagesPage", () => {
           show_in_public: false
         }
       })
+    );
+  });
+
+  it("targets a provider, and does not carry a picked model over to it", async () => {
+    renderInApp(<OperationalMessagesPage />);
+    fireEvent.click(await screen.findByRole("tab", { name: TARGETED_TABLE }));
+    await screen.findByRole("table", { name: TARGETED_TABLE });
+    fireEvent.click(screen.getByRole("button", { name: "Nytt meddelande" }));
+    const dialog = await screen.findByRole("dialog", { name: "Nytt driftmeddelande" });
+    fireEvent.change(within(dialog).getByRole("textbox", { name: /^Meddelande/ }), {
+      target: { value: "Azure svarar långsamt." }
+    });
+    fireEvent.click(within(dialog).getByRole("switch", { name: /^Inget slut/ }));
+
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Modell/ }));
+    fireEvent.click(await screen.findByRole("option", { name: "GPT-5" }));
+    fireEvent.click(
+      within(dialog).getByRole("radio", { name: "De som använder en leverantörs modeller" })
+    );
+    fireEvent.click(within(dialog).getByRole("button", { name: "Spara" }));
+
+    const provider = within(dialog).getByRole("button", { name: /^Leverantör/ });
+    expect(document.activeElement).toBe(provider);
+    expect(within(dialog).getByText("Välj en leverantör.")).toBeTruthy();
+    expect(api.POST).not.toHaveBeenCalled();
+
+    fireEvent.click(provider);
+    fireEvent.click(await screen.findByRole("option", { name: "Azure Sverige" }));
+    api.POST.mockImplementation(() => ok(messages[3]));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Spara" }));
+    await waitFor(() =>
+      expect(api.POST).toHaveBeenCalledWith(
+        "/api/v1/admin/operational-messages/",
+        expect.objectContaining({
+          body: expect.objectContaining({ scope_type: "provider", scope_id: "provider-1" })
+        })
+      )
     );
   });
 

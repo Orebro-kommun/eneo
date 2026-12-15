@@ -58,7 +58,8 @@
             scope: "organisation",
             label: m.operational_messages_target_option_organisation()
           },
-          { scope: "model", label: m.operational_messages_target_option_model() }
+          { scope: "model", label: m.operational_messages_target_option_model() },
+          { scope: "provider", label: m.operational_messages_target_option_provider() }
         ]
       : [
           { scope: "space", label: m.operational_messages_target_option_space() },
@@ -104,18 +105,24 @@
     showInPublic
   });
 
-  /** The models or assistants to choose from, for a target that needs one. */
+  /** The models, providers or assistants to choose from, for a target that needs one. */
   const options: TargetOption[] = $derived(
-    scopeType === "model" && targets.kind === "admin"
-      ? targets.models
-      : scopeType === "assistant" && targets.kind === "space"
+    targets.kind === "admin"
+      ? scopeType === "model"
+        ? targets.models
+        : scopeType === "provider"
+          ? targets.providers
+          : []
+      : scopeType === "assistant"
         ? targets.assistants
         : []
   );
   const optionLabel = $derived(
     scopeType === "model"
       ? m.operational_messages_model_label()
-      : m.operational_messages_assistant_label()
+      : scopeType === "provider"
+        ? m.operational_messages_provider_label()
+        : m.operational_messages_assistant_label()
   );
 
   function setScope(value: string) {
@@ -196,7 +203,7 @@
       </RadioGroup.Root>
     </Field.Set>
 
-    {#if scopeType === "model" || scopeType === "assistant"}
+    {#if scopeType === "model" || scopeType === "provider" || scopeType === "assistant"}
       <div class="space-y-2">
         <Label for="operational-message-target">
           {optionLabel}

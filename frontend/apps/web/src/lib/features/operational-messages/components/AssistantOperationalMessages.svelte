@@ -12,7 +12,10 @@
   import OperationalMessageBanners from "./OperationalMessageBanners.svelte";
 
   type Props = {
-    /** The assistant being used; shows the messages for it, its space and its model. */
+    /**
+     * The assistant being used; shows the messages for it, its space, its model
+     * and its model's provider.
+     */
     assistantId: string;
   };
 

@@ -26,6 +26,7 @@ class OperationalMessageScope(str, Enum):
     SPACE = "space"
     ASSISTANT = "assistant"
     MODEL = "model"
+    PROVIDER = "provider"
 
 
 class OperationalMessageWrite(BaseModel):
@@ -39,13 +40,14 @@ class OperationalMessageWrite(BaseModel):
         default=OperationalMessageScope.ORGANISATION,
         description=(
             "Where the message shows: to everyone in the organisation, or only"
-            " where one space, assistant or model is used."
+            " where one space, assistant, model or model provider is used."
         ),
     )
     scope_id: UUID | None = Field(
         default=None,
         description=(
-            "The space, assistant or completion model the message targets."
+            "The space, assistant, completion model or model provider the"
+            " message targets."
             " Leave empty for the organisation."
         ),
     )
@@ -114,7 +116,9 @@ class OperationalMessageAdmin(BaseModel):
     scope_type: OperationalMessageScope
     scope_id: UUID | None
     scope_name: str | None = Field(
-        description="The name of the space, assistant or model the message targets."
+        description=(
+            "The name of the space, assistant, model or provider the message targets."
+        )
     )
     space_id: UUID | None = Field(
         description="The space of a space or assistant target, for linking to it."

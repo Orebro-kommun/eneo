@@ -4,7 +4,8 @@ import { Callout } from "nextra/components";
 
 Operational messages are banners in Eneo that tell people about disruptions and
 planned maintenance. A message goes to the whole organisation, or only to the
-people who use one space, assistant or model, so a problem with one service
+people who use one space, assistant, model or model provider, so a problem with
+one service
 reaches the people it affects and nobody else.
 
 <Callout type="info">
@@ -25,10 +26,12 @@ Each message has a target. It decides where the message shows:
 | A space            | people chatting with any assistant in that space                        | "The assistants in Building permits are being updated this afternoon." |
 | An assistant       | people chatting with that assistant                                     | "The assistant cannot reach the building permits register right now."  |
 | A model            | people chatting with an assistant that runs on that model, nowhere else | "Our local Llama model answers slowly. We are working on it."          |
+| A model provider   | people chatting with an assistant whose model comes from that provider  | "Azure OpenAI has a disruption. Answers may fail or be slow."          |
 
 A message for the whole organisation shows above the page content on every page
-after sign-in. A message for a space, assistant or model shows above the
-conversation when someone chats with an assistant it applies to.
+after sign-in. A message for a space, assistant, model or provider shows just
+above the question field when someone chats with an assistant it applies to, so
+it stays in view as the conversation scrolls.
 
 Several messages can show at once, warnings first and then the newest. An
 assistant can show an organisation-wide message and a warning about its model at
@@ -45,8 +48,8 @@ Visitors to a public or embedded assistant (a widget) are not members of the
 organisation, so a message shows to them only when **Show in public
 assistants** is turned on. It is on by default for a message that targets one
 assistant, and off for every other target. A widget shows the messages for the
-whole organisation and for its own assistant, its space and its model that have
-this setting turned on.
+whole organisation and for its own assistant, its space, its model and its
+model's provider that have this setting turned on.
 
 ## Add a message as an administrator
 
@@ -54,8 +57,10 @@ You need the **Admin** permission.
 
 1. Go to **Administration › Operational messages** and add a message.
 2. Write the text (at most 1,000 characters).
-3. Under **Show to**, choose **Everyone in the organisation**, or **People using
-   a model** and the model.
+3. Under **Show to**, choose **Everyone in the organisation**, **People using
+   a model** and the model, or **People using a provider's models** and the
+   provider. A provider message reaches every assistant on any of that
+   provider's models, so one message covers a provider-wide outage.
 4. Choose the severity: **Info** for news, **Warning** for a disruption or
    planned downtime.
 5. Set the start. It is _now_ by default. A start in the future schedules the
@@ -67,7 +72,7 @@ You need the **Admin** permission.
 The page has two tabs, each with the number of active messages:
 
 - **Whole organisation**: the messages everyone sees.
-- **Targeted messages**: the messages for a model, and every message posted
+- **Targeted messages**: the messages for a model or provider, and every message posted
   from a space, with its target and who posted it.
 
 The list shows each message's status: **Scheduled** (start is in the future),
@@ -81,10 +86,12 @@ them.
 Space administrators manage the messages for their space under the space's
 **Settings › Operational messages**. A message there targets **Everyone using
 this space** or **People using one assistant** in the space. It cannot target
-the whole organisation or a model, because both reach people outside the space.
+the whole organisation, a model or a provider, because all three reach people
+outside the space.
 
 A space administrator sees and manages only the messages for their own space.
-Removing the space or the assistant also removes its messages.
+Removing the space or the assistant also removes its messages, as removing a
+model or provider removes the messages that target it.
 
 ## Audit
 
@@ -99,11 +106,13 @@ the old and new values.
 
 - `GET /api/v1/operational-messages/active/` returns the messages for the whole
   organisation. With `?assistant_id=` it returns only the messages that target
-  that assistant, its space or its model. Both need a browser session.
+  that assistant, its space, its model or its model's provider. Both need a
+  browser session.
 - Administrators manage every message through
   `/api/v1/admin/operational-messages/` (list, create, replace, delete), which
   also accepts an admin API key. Set `scope_type` (`organisation`, `space`,
-  `assistant` or `model`), `scope_id` for every target but the organisation,
+  `assistant`, `model` or `provider`), `scope_id` for every target but the
+  organisation,
   and `show_in_public`. Replacing a message for a space or an assistant keeps
   its `scope_type` and `scope_id`; a different target is refused with 400
   `operational_message_target_fixed`.

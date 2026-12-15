@@ -333,8 +333,8 @@
             "sv": "Berätta om driftstörningar där de märks"
           },
           "body": {
-            "en": "Under Administration › Operational messages, you add a message about a disruption or planned maintenance for the whole organisation, or only for the people who use one model. Space administrators post messages for their space or one of its assistants in the space's settings. A message can also show in public assistants.",
-            "sv": "Under Administration › Driftmeddelanden lägger du till ett meddelande om en driftstörning eller ett planerat underhåll, för hela organisationen eller bara för dem som använder en viss modell. Ytadministratörer lägger ut meddelanden för sin yta eller en av dess assistenter under ytans inställningar. Ett meddelande kan också visas i publika assistenter."
+            "en": "Under Administration › Operational messages, you add a message about a disruption or planned maintenance for the whole organisation, or only for the people who use one model or one model provider. Space administrators post messages for their space or one of its assistants in the space's settings. A message can also show in public assistants.",
+            "sv": "Under Administration › Driftmeddelanden lägger du till ett meddelande om en driftstörning eller ett planerat underhåll, för hela organisationen eller bara för dem som använder en viss modell eller modellleverantör. Ytadministratörer lägger ut meddelanden för sin yta eller en av dess assistenter under ytans inställningar. Ett meddelande kan också visas i publika assistenter."
           },
           "showMe": {
             "href": "/admin/operational-messages",

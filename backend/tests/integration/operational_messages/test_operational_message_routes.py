@@ -233,13 +233,24 @@ async def _space_with_assistant(client, headers, name: str) -> tuple[str, str]:
     return space_id, assistant.json()["id"]
 
 
-async def _model_of(db_container, admin, assistant_id: str) -> str:
+async def _context_of(db_container, admin, assistant_id: str):
     async with db_container() as container:
         context = await container.operational_message_repo().assistant_context(
             admin.tenant_id, UUID(assistant_id)
         )
     assert context is not None and context.completion_model_id is not None
+    return context
+
+
+async def _model_of(db_container, admin, assistant_id: str) -> str:
+    context = await _context_of(db_container, admin, assistant_id)
     return str(context.completion_model_id)
+
+
+async def _provider_of(db_container, admin, assistant_id: str) -> str:
+    context = await _context_of(db_container, admin, assistant_id)
+    assert context.provider_id is not None
+    return str(context.provider_id)
 
 
 @pytest.mark.integration
@@ -252,12 +263,14 @@ async def test_targeted_messages_show_only_with_their_assistant(
     )
     _, other_assistant_id = await _space_with_assistant(client, admin_headers, "Annan")
     model_id = await _model_of(db_container, admin, assistant_id)
+    provider_id = await _provider_of(db_container, admin, assistant_id)
 
     targets = {
         "organisation": ("organisation", None),
         "space": ("space", space_id),
         "assistant": ("assistant", assistant_id),
         "model": ("model", model_id),
+        "provider": ("provider", provider_id),
         "other assistant": ("assistant", other_assistant_id),
     }
     for text, (scope_type, scope_id) in targets.items():
@@ -274,6 +287,8 @@ async def test_targeted_messages_show_only_with_their_assistant(
         assert response.status_code == 201, response.text
         if scope_type == "space":
             assert response.json()["scope_name"].startswith("Bygglov")
+        if scope_type == "provider":
+            assert response.json()["scope_name"]
         if text == "assistant":
             assert response.json()["space_id"] == space_id
             assert response.json()["created_by"] == admin.email
@@ -281,14 +296,14 @@ async def test_targeted_messages_show_only_with_their_assistant(
     banner = await client.get(ACTIVE_URL, headers=user_headers)
     banner_texts = [i["message"] for i in banner.json()["items"]]
     assert "organisation" in banner_texts
-    assert not {"space", "assistant", "model"} & set(banner_texts)
+    assert not {"space", "assistant", "model", "provider"} & set(banner_texts)
 
     with_assistant = await client.get(
         ACTIVE_URL, params={"assistant_id": assistant_id}, headers=user_headers
     )
     assert with_assistant.status_code == 200, with_assistant.text
     texts = {i["message"] for i in with_assistant.json()["items"]}
-    assert {"space", "assistant", "model"} <= texts
+    assert {"space", "assistant", "model", "provider"} <= texts
     assert "organisation" not in texts
     assert "other assistant" not in texts
 
@@ -296,7 +311,12 @@ async def test_targeted_messages_show_only_with_their_assistant(
 @pytest.mark.integration
 @pytest.mark.parametrize(
     ("scope_type", "scope_id"),
-    [("space", str(uuid4())), ("assistant", str(uuid4())), ("model", str(uuid4()))],
+    [
+        ("space", str(uuid4())),
+        ("assistant", str(uuid4())),
+        ("model", str(uuid4())),
+        ("provider", str(uuid4())),
+    ],
 )
 async def test_unknown_target_is_rejected(client, admin_headers, scope_type, scope_id):
     response = await client.post(

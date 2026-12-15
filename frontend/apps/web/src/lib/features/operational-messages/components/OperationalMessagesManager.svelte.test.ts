@@ -47,7 +47,7 @@ describe("operational messages list", () => {
           created_by: "space-admin@example.com"
         })
       ],
-      targets: { kind: "admin", models: [] },
+      targets: { kind: "admin", models: [], providers: [] },
       splitByReach: true,
       emptyTitle: "Empty",
       emptyDescription: "Nothing here",

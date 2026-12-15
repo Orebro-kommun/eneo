@@ -9,6 +9,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from eneo.database.tables.ai_models_table import CompletionModels
 from eneo.database.tables.assistant_table import Assistants
 from eneo.database.tables.base_class import BasePublic
+from eneo.database.tables.model_providers_table import ModelProviders
 from eneo.database.tables.spaces_table import Spaces
 from eneo.database.tables.tenant_table import Tenants
 from eneo.database.tables.users_table import Users
@@ -21,7 +22,7 @@ class OperationalMessages(BasePublic):
     time; without it, it shows until someone removes it.
 
     ``scope_type`` decides where it shows: to the whole organisation, or only
-    where one space, assistant or model is used. The column for that target
+    where one space, assistant, model or model provider is used. The column for that target
     is set and the others are null, so removing the target removes its
     messages.
     """
@@ -45,6 +46,9 @@ class OperationalMessages(BasePublic):
     completion_model_id: Mapped[Optional[UUID]] = mapped_column(
         ForeignKey(CompletionModels.id, ondelete="CASCADE"), nullable=True, index=True
     )
+    provider_id: Mapped[Optional[UUID]] = mapped_column(
+        ForeignKey(ModelProviders.id, ondelete="CASCADE"), nullable=True, index=True
+    )
     show_in_public: Mapped[bool] = mapped_column(Boolean, server_default="false")
     created_by_user_id: Mapped[Optional[UUID]] = mapped_column(
         ForeignKey(Users.id, ondelete="SET NULL"), nullable=True
@@ -61,13 +65,20 @@ class OperationalMessages(BasePublic):
         ),
         sa.CheckConstraint(
             "(scope_type = 'organisation' AND space_id IS NULL"
-            " AND assistant_id IS NULL AND completion_model_id IS NULL)"
+            " AND assistant_id IS NULL AND completion_model_id IS NULL"
+            " AND provider_id IS NULL)"
             " OR (scope_type = 'space' AND space_id IS NOT NULL"
-            " AND assistant_id IS NULL AND completion_model_id IS NULL)"
+            " AND assistant_id IS NULL AND completion_model_id IS NULL"
+            " AND provider_id IS NULL)"
             " OR (scope_type = 'assistant' AND assistant_id IS NOT NULL"
-            " AND space_id IS NULL AND completion_model_id IS NULL)"
+            " AND space_id IS NULL AND completion_model_id IS NULL"
+            " AND provider_id IS NULL)"
             " OR (scope_type = 'model' AND completion_model_id IS NOT NULL"
-            " AND space_id IS NULL AND assistant_id IS NULL)",
+            " AND space_id IS NULL AND assistant_id IS NULL"
+            " AND provider_id IS NULL)"
+            " OR (scope_type = 'provider' AND provider_id IS NOT NULL"
+            " AND space_id IS NULL AND assistant_id IS NULL"
+            " AND completion_model_id IS NULL)",
             name="ck_operational_messages_scope",
         ),
     )

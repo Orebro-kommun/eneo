@@ -48,6 +48,10 @@ export function targetLabel(
       return name
         ? t("operational_messages_target_model", { name })
         : t("operational_messages_model_label");
+    case "provider":
+      return name
+        ? t("operational_messages_target_provider", { name })
+        : t("operational_messages_provider_label");
   }
 }
 
@@ -93,7 +97,8 @@ export function spaceOperationalMessagesQueryOptions(api: EneoClient, spaceId: s
 }
 
 /**
- * The messages for one assistant, its space or its model that show now; never
+ * The messages for one assistant, its space, its model or its model's provider
+ * that show now; never
  * the organisation's, which the shell's banner shows.
  */
 export function assistantOperationalMessagesQueryOptions(api: EneoClient, assistantId: string) {
@@ -159,7 +164,7 @@ export type MessageDraft = {
   noEnd: boolean;
   /** Who sees the message. */
   scopeType: OperationalMessageScope;
-  /** The space, assistant or model targeted; ignored for the organisation. */
+  /** The space, assistant, model or provider targeted; ignored for the organisation. */
   scopeId: string | undefined;
   showInPublic: boolean;
 };
@@ -171,6 +176,7 @@ export type MessageProblem =
   | "end_required"
   | "end_before_start"
   | "model_required"
+  | "provider_required"
   | "assistant_required";
 
 export type MessageProblems = {
@@ -188,6 +194,7 @@ export function messageProblems(draft: MessageDraft): MessageProblems {
   else if (text.length > MESSAGE_MAX_LENGTH) problems.message = "message_too_long";
   if (!draft.scopeId) {
     if (draft.scopeType === "model") problems.target = "model_required";
+    else if (draft.scopeType === "provider") problems.target = "provider_required";
     else if (draft.scopeType === "assistant") problems.target = "assistant_required";
   }
   const start = fromLocalDateTime(draft.start);

@@ -8,6 +8,7 @@ from sqlalchemy.orm import aliased
 from eneo.database.database import AsyncSession
 from eneo.database.tables.ai_models_table import CompletionModels
 from eneo.database.tables.assistant_table import Assistants
+from eneo.database.tables.model_providers_table import ModelProviders
 from eneo.database.tables.operational_messages_table import OperationalMessages
 from eneo.database.tables.spaces_table import Spaces
 from eneo.database.tables.users_table import Users
@@ -28,6 +29,7 @@ _SCOPE_COLUMN = {
     OperationalMessageScope.SPACE: "space_id",
     OperationalMessageScope.ASSISTANT: "assistant_id",
     OperationalMessageScope.MODEL: "completion_model_id",
+    OperationalMessageScope.PROVIDER: "provider_id",
 }
 
 
@@ -38,6 +40,7 @@ class AssistantContext:
     assistant_id: UUID
     space_id: UUID | None
     completion_model_id: UUID | None
+    provider_id: UUID | None = None
 
 
 class OperationalMessageRepository:
@@ -54,7 +57,10 @@ class OperationalMessageRepository:
             sa.select(
                 _M,
                 sa.func.coalesce(
-                    target_space.name, Assistants.name, CompletionModels.nickname
+                    target_space.name,
+                    Assistants.name,
+                    CompletionModels.nickname,
+                    ModelProviders.name,
                 ).label("scope_name"),
                 sa.func.coalesce(_M.space_id, Assistants.space_id).label(
                     "display_space_id"
@@ -64,6 +70,7 @@ class OperationalMessageRepository:
             .outerjoin(target_space, target_space.id == _M.space_id)
             .outerjoin(Assistants, Assistants.id == _M.assistant_id)
             .outerjoin(CompletionModels, CompletionModels.id == _M.completion_model_id)
+            .outerjoin(ModelProviders, ModelProviders.id == _M.provider_id)
             .outerjoin(Users, Users.id == _M.created_by_user_id)
         )
 
@@ -80,7 +87,8 @@ class OperationalMessageRepository:
             scope_type=OperationalMessageScope(message.scope_type),
             scope_id=message.space_id
             or message.assistant_id
-            or message.completion_model_id,
+            or message.completion_model_id
+            or message.provider_id,
             show_in_public=message.show_in_public,
             created_at=message.created_at,
             updated_at=message.updated_at,
@@ -123,6 +131,8 @@ class OperationalMessageRepository:
                 targets.append(_M.space_id == assistant.space_id)
             if assistant.completion_model_id is not None:
                 targets.append(_M.completion_model_id == assistant.completion_model_id)
+            if assistant.provider_id is not None:
+                targets.append(_M.provider_id == assistant.provider_id)
         if not targets:
             return []
         stmt = (
@@ -186,10 +196,17 @@ class OperationalMessageRepository:
     async def assistant_context(
         self, tenant_id: UUID, assistant_id: UUID
     ) -> AssistantContext | None:
-        """The assistant's space and model, if it belongs to the tenant."""
+        """The assistant's space, model and provider, if it belongs to the tenant."""
         stmt = (
-            sa.select(Assistants.space_id, Assistants.completion_model_id)
+            sa.select(
+                Assistants.space_id,
+                Assistants.completion_model_id,
+                CompletionModels.provider_id,
+            )
             .join(Spaces, Spaces.id == Assistants.space_id)
+            .outerjoin(
+                CompletionModels, CompletionModels.id == Assistants.completion_model_id
+            )
             .where(Assistants.id == assistant_id)
             .where(Spaces.tenant_id == tenant_id)
         )
@@ -200,6 +217,7 @@ class OperationalMessageRepository:
             assistant_id=assistant_id,
             space_id=row.space_id,
             completion_model_id=row.completion_model_id,
+            provider_id=row.provider_id,
         )
 
     async def space_exists(self, tenant_id: UUID, space_id: UUID) -> bool:
@@ -219,6 +237,12 @@ class OperationalMessageRepository:
         )
         return (await self.session.execute(stmt)).scalar_one_or_none() is not None
 
+    async def provider_exists(self, tenant_id: UUID, provider_id: UUID) -> bool:
+        stmt = sa.select(ModelProviders.id).where(
+            ModelProviders.id == provider_id, ModelProviders.tenant_id == tenant_id
+        )
+        return (await self.session.execute(stmt)).scalar_one_or_none() is not None
+
     @staticmethod
     def _values(data: OperationalMessageWrite) -> dict[str, object]:
         values: dict[str, object] = {
@@ -231,6 +255,7 @@ class OperationalMessageRepository:
             "space_id": None,
             "assistant_id": None,
             "completion_model_id": None,
+            "provider_id": None,
         }
         column = _SCOPE_COLUMN.get(data.scope_type)
         if column is not None:

@@ -191,8 +191,10 @@ class OperationalMessageService:
             found = await self.repo.space_exists(tenant_id, scope_id)
         elif data.scope_type == OperationalMessageScope.ASSISTANT:
             found = await self.repo.assistant_context(tenant_id, scope_id) is not None
-        else:
+        elif data.scope_type == OperationalMessageScope.MODEL:
             found = await self.repo.model_exists(tenant_id, scope_id)
+        else:
+            found = await self.repo.provider_exists(tenant_id, scope_id)
         if not found:
             raise BadRequestException(
                 f"The {data.scope_type.value} the message targets was not found.",

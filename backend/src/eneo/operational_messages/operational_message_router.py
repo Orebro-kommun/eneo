@@ -98,7 +98,7 @@ async def _audit(
         "List the operational messages that show to users now: warnings first,"
         " then the newest. Without assistant_id, the messages for the whole"
         " organisation. With it, only the messages that target that assistant,"
-        " its space or its model."
+        " its space, its model or its model's provider."
     ),
     responses=responses.get_responses([403]),
 )

@@ -19,6 +19,7 @@ import { unwrap } from "@/lib/api/errors";
 import { toastApiError } from "@/lib/api/toast";
 import { toast } from "@/lib/toast";
 import { adminModelsQueryOptions } from "@/features/admin/models/models";
+import { modelProvidersQueryOptions } from "@/features/admin/models/model-providers";
 import {
   initialDraft,
   isSpaceTarget,
@@ -38,9 +39,9 @@ import {
 } from "@/features/operational-messages/operational-messages";
 
 /**
- * Where messages are managed. An administrator targets the organisation or a
- * model through the admin endpoints; a space's administrator targets the
- * space or one of its assistants through the space's.
+ * Where messages are managed. An administrator targets the organisation, a
+ * model or a model provider through the admin endpoints; a space's
+ * administrator targets the space or one of its assistants through the space's.
  */
 export type MessageContext =
   | { kind: "admin" }
@@ -121,6 +122,14 @@ function MessageForm({
     ...adminModelsQueryOptions(browserApi),
     enabled: context.kind === "admin"
   });
+  const providers = useQuery({
+    ...modelProvidersQueryOptions(browserApi),
+    enabled: context.kind === "admin"
+  });
+  // The model, provider or assistant last picked for each kind of target.
+  const picked = useRef<Partial<Record<OperationalMessageScope, string>>>(
+    draft.scopeId ? { [draft.scopeType]: draft.scopeId } : {}
+  );
   // Posted from a space: an administrator sees its target but changes it only there.
   const targetLocked =
     context.kind === "admin" && message !== null && isSpaceTarget(message.scope_type);
@@ -137,6 +146,7 @@ function MessageForm({
     end_required: t("operational_messages_error_end_required"),
     end_before_start: t("operational_messages_error_end_before_start"),
     model_required: t("operational_messages_error_model_required"),
+    provider_required: t("operational_messages_error_provider_required"),
     assistant_required: t("operational_messages_error_assistant_required")
   };
   const status = (problem: MessageProblem | undefined) =>
@@ -146,19 +156,19 @@ function MessageForm({
 
   /**
    * A new target. A new message's public choice follows it (on for an
-   * assistant); an edited one keeps what was stored. A model or assistant
-   * picked earlier stays picked when the same kind is chosen again.
+   * assistant); an edited one keeps what was stored. A model, provider or
+   * assistant picked earlier stays picked when the same kind is chosen again,
+   * and never carries over to another kind.
    */
   function changeTarget(scopeType: OperationalMessageScope) {
+    if (draft.scopeId) picked.current[draft.scopeType] = draft.scopeId;
     setDraft((current) => ({
       ...current,
       scopeType,
       scopeId:
         scopeType === "space" && context.kind === "space"
           ? context.spaceId
-          : current.scopeType === "space"
-            ? undefined
-            : current.scopeId,
+          : picked.current[scopeType],
       showInPublic: message ? current.showInPublic : publicByDefault(scopeType)
     }));
   }
@@ -248,6 +258,10 @@ function MessageForm({
                   value="model"
                   label={t("operational_messages_target_option_model")}
                 />
+                <RadioListItem
+                  value="provider"
+                  label={t("operational_messages_target_option_provider")}
+                />
               </>
             ) : (
               <>
@@ -274,6 +288,25 @@ function MessageForm({
               onChange={(scopeId) => update({ scopeId })}
               isRequired
               isLoading={models.isPending}
+              hasSearch
+              htmlName="scope_id"
+              status={status(problems.target)}
+              statusVariant="detached"
+              width="100%"
+            />
+          )}
+          {draft.scopeType === "provider" && (
+            <Selector
+              ref={targetRef}
+              label={t("operational_messages_provider_label")}
+              options={(providers.data ?? []).map((provider) => ({
+                value: provider.id,
+                label: provider.name
+              }))}
+              value={draft.scopeId}
+              onChange={(scopeId) => update({ scopeId })}
+              isRequired
+              isLoading={providers.isPending}
               hasSearch
               htmlName="scope_id"
               status={status(problems.target)}

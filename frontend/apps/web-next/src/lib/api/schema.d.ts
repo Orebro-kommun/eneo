@@ -7733,7 +7733,7 @@ export interface paths {
     };
     /**
      * List Active Operational Messages
-     * @description List the operational messages that show to users now: warnings first, then the newest. Without assistant_id, the messages for the whole organisation. With it, only the messages that target that assistant, its space or its model.
+     * @description List the operational messages that show to users now: warnings first, then the newest. Without assistant_id, the messages for the whole organisation. With it, only the messages that target that assistant, its space, its model or its model's provider.
      */
     get: operations["list_active_operational_messages_api_v1_operational_messages_active__get"];
     put?: never;
@@ -19212,7 +19212,7 @@ export interface components {
       scope_id: string | null;
       /**
        * Scope Name
-       * @description The name of the space, assistant or model the message targets.
+       * @description The name of the space, assistant, model or provider the message targets.
        */
       scope_name: string | null;
       /**
@@ -19264,7 +19264,7 @@ export interface components {
      * @description Where a message shows.
      * @enum {string}
      */
-    OperationalMessageScope: "organisation" | "space" | "assistant" | "model";
+    OperationalMessageScope: "organisation" | "space" | "assistant" | "model" | "provider";
     /**
      * OperationalMessageSeverity
      * @enum {string}
@@ -19292,13 +19292,13 @@ export interface components {
       /** Ends At */
       ends_at?: string | null;
       /**
-       * @description Where the message shows: to everyone in the organisation, or only where one space, assistant or model is used.
+       * @description Where the message shows: to everyone in the organisation, or only where one space, assistant, model or model provider is used.
        * @default organisation
        */
       scope_type?: components["schemas"]["OperationalMessageScope"];
       /**
        * Scope Id
-       * @description The space, assistant or completion model the message targets. Leave empty for the organisation.
+       * @description The space, assistant, completion model or model provider the message targets. Leave empty for the organisation.
        */
       scope_id?: string | null;
       /**

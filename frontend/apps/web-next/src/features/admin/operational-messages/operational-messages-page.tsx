@@ -32,7 +32,7 @@ const activeCount = (messages: OperationalMessage[]) =>
 
 /**
  * Admin → Driftmeddelanden: one tab for the messages everyone in the
- * organisation sees, one for the targeted ones (a model, or a space or
+ * organisation sees, one for the targeted ones (a model or provider, or a space or
  * assistant they were posted from). Each tab names how many of its messages
  * show now.
  */

@@ -57,7 +57,7 @@
       </p>
       <OperationalMessagesManager
         messages={data.messages}
-        targets={{ kind: "admin", models: data.models }}
+        targets={{ kind: "admin", models: data.models, providers: data.providers }}
         splitByReach
         emptyTitle={m.operational_messages_empty_title()}
         emptyDescription={m.operational_messages_empty_desc()}

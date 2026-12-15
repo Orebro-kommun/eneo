@@ -13,15 +13,15 @@ export type OperationalMessageSeverity = components["schemas"]["OperationalMessa
 export type OperationalMessageStatus = components["schemas"]["OperationalMessageStatus"];
 export type OperationalMessageScope = components["schemas"]["OperationalMessageScope"];
 
-/** A space, assistant or model a message can target. */
+/** A space, assistant, model or model provider a message can target. */
 export type TargetOption = { id: string; name: string };
 
 /**
- * The targets the form offers. An organisation admin targets the organisation or a model;
- * a space admin targets the space or one of its assistants.
+ * The targets the form offers. An organisation admin targets the organisation, a model or a
+ * model provider; a space admin targets the space or one of its assistants.
  */
 export type MessageTargets =
-  | { kind: "admin"; models: TargetOption[] }
+  | { kind: "admin"; models: TargetOption[]; providers: TargetOption[] }
   | { kind: "space"; spaceId: string; assistants: TargetOption[] };
 
 export const MESSAGE_MAX_LENGTH = 1000;
@@ -34,7 +34,7 @@ export type OperationalMessageFormValues = {
   endsAt: string;
   noEnd: boolean;
   scopeType: OperationalMessageScope;
-  /** The targeted space, assistant or model; empty for the organisation. */
+  /** The targeted space, assistant, model or provider; empty for the organisation. */
   scopeId: string;
   showInPublic: boolean;
 };
@@ -134,7 +134,9 @@ export function validateOperationalMessageForm(values: OperationalMessageFormVal
     errors.scopeId =
       values.scopeType === "assistant"
         ? m.operational_messages_error_assistant_required()
-        : m.operational_messages_error_model_required();
+        : values.scopeType === "provider"
+          ? m.operational_messages_error_provider_required()
+          : m.operational_messages_error_model_required();
   }
 
   if (Object.keys(errors).length > 0 || !startsAt) return { errors, payload: null };
@@ -190,5 +192,7 @@ export function targetLabel(
       return m.operational_messages_target_assistant({ name });
     case "model":
       return m.operational_messages_target_model({ name });
+    case "provider":
+      return m.operational_messages_target_provider({ name });
   }
 }

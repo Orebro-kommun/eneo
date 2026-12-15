@@ -13,7 +13,8 @@ import {
 
 const ADMIN_TARGETS: MessageTargets = {
   kind: "admin",
-  models: [{ id: "model-1", name: "Llama" }]
+  models: [{ id: "model-1", name: "Llama" }],
+  providers: [{ id: "provider-1", name: "Azure Sweden" }]
 };
 
 function setup(
@@ -170,6 +171,32 @@ describe("operational message form", () => {
         scope_type: "assistant",
         scope_id: "assistant-1",
         show_in_public: true
+      })
+    );
+  });
+
+  test("an organisation admin targets one model provider", async () => {
+    const form = setup();
+    await form.message.fill("Azure is slow");
+    await form.noEnd.click();
+
+    await page
+      .getByRole("radio", { name: m.operational_messages_target_option_provider() })
+      .click();
+    await form.submit.click();
+    await expect
+      .element(page.getByText(m.operational_messages_error_provider_required()))
+      .toBeVisible();
+    expect(form.onSubmit).not.toHaveBeenCalled();
+
+    await page.getByLabelText(new RegExp(`^${m.operational_messages_provider_label()}`)).click();
+    await page.getByRole("option", { name: "Azure Sweden" }).click();
+    await form.submit.click();
+    expect(form.onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scope_type: "provider",
+        scope_id: "provider-1",
+        show_in_public: false
       })
     );
   });
