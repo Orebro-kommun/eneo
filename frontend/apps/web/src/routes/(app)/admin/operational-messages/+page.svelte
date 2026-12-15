@@ -3,8 +3,10 @@
 -->
 
 <script lang="ts">
+  import { onMount } from "svelte";
   import { invalidate } from "$app/navigation";
   import { Page } from "$lib/components/layout";
+  import { refreshActiveOperationalMessages } from "$lib/features/operational-messages/activeOperationalMessages";
   import OperationalMessagesManager from "$lib/features/operational-messages/components/OperationalMessagesManager.svelte";
   import type { OperationalMessageWrite } from "$lib/features/operational-messages/operationalMessageForm";
   import { m } from "$lib/paraglide/messages";
@@ -15,6 +17,10 @@
   async function refresh() {
     await Promise.all([invalidate("admin:operational-messages"), invalidate("global:state")]);
   }
+
+  // Status is worked out when the list is read: ask again on the banners'
+  // cadence, so a message that starts or ends changes its badge and tab count.
+  onMount(() => refreshActiveOperationalMessages(() => invalidate("admin:operational-messages")));
 
   async function save(payload: OperationalMessageWrite, id: string | null) {
     const body = { "application/json": payload };

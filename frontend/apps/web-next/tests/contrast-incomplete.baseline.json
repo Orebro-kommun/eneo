@@ -744,6 +744,18 @@
  "WCAG 2.2 AA, dark mode|admin models #1": {
   "bgOverlap": 3
  },
+ "WCAG 2.2 AA, dark mode|admin operational messages, with the banners and the form #1": {
+  "bgOverlap": 2,
+  "pseudoContent": 2
+ },
+ "WCAG 2.2 AA, dark mode|admin operational messages, with the banners and the form #2": {
+  "bgGradient": 1,
+  "nonBmp": 3
+ },
+ "WCAG 2.2 AA, dark mode|admin operational messages, with the banners and the form #3": {
+  "bgGradient": 1,
+  "nonBmp": 3
+ },
  "WCAG 2.2 AA, dark mode|admin user groups #1": {
   "nonBmp": 1
  },
@@ -870,6 +882,18 @@
  },
  "WCAG 2.2 AA, light mode|admin models #1": {
   "bgOverlap": 3
+ },
+ "WCAG 2.2 AA, light mode|admin operational messages, with the banners and the form #1": {
+  "bgOverlap": 2,
+  "pseudoContent": 2
+ },
+ "WCAG 2.2 AA, light mode|admin operational messages, with the banners and the form #2": {
+  "bgGradient": 1,
+  "nonBmp": 3
+ },
+ "WCAG 2.2 AA, light mode|admin operational messages, with the banners and the form #3": {
+  "bgGradient": 1,
+  "nonBmp": 3
  },
  "WCAG 2.2 AA, light mode|admin user groups #1": {
   "nonBmp": 1

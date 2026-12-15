@@ -38,9 +38,10 @@ async def admin_headers(db_container, patch_auth_service_jwt, admin):
 
 
 @pytest.fixture
-async def user_headers(db_container, patch_auth_service_jwt, admin):
+async def user(db_container, admin):
+    """A member of the organisation, in no space."""
     async with db_container() as container:
-        user = await container.user_repo().add(
+        return await container.user_repo().add(
             UserAdd(
                 email=f"ops-msg-{uuid4().hex[:8]}@example.com",
                 username=f"ops_msg_{uuid4().hex[:8]}",
@@ -48,6 +49,11 @@ async def user_headers(db_container, patch_auth_service_jwt, admin):
                 tenant_id=admin.tenant_id,
             )
         )
+
+
+@pytest.fixture
+async def user_headers(db_container, patch_auth_service_jwt, user):
+    async with db_container() as container:
         token = container.auth_service().create_access_token_for_user(user)
     return {"Authorization": f"Bearer {token}"}
 
@@ -255,7 +261,7 @@ async def _provider_of(db_container, admin, assistant_id: str) -> str:
 
 @pytest.mark.integration
 async def test_targeted_messages_show_only_with_their_assistant(
-    client, admin, admin_headers, user_headers, db_container
+    client, admin, admin_headers, user, user_headers, db_container
 ):
     now = _iso(datetime.now(timezone.utc) - timedelta(minutes=1))
     space_id, assistant_id = await _space_with_assistant(
@@ -298,6 +304,20 @@ async def test_targeted_messages_show_only_with_their_assistant(
     assert "organisation" in banner_texts
     assert not {"space", "assistant", "model", "provider"} & set(banner_texts)
 
+    # Outside the space, the assistant's messages are not the member's to read:
+    # they get none, as for an assistant that does not exist.
+    outsider = await client.get(
+        ACTIVE_URL, params={"assistant_id": assistant_id}, headers=user_headers
+    )
+    assert outsider.status_code == 200, outsider.text
+    assert outsider.json()["items"] == []
+
+    added = await client.post(
+        f"/api/v1/spaces/{space_id}/members/",
+        json={"id": str(user.id), "role": "editor"},
+        headers=admin_headers,
+    )
+    assert added.status_code in (200, 201), added.text
     with_assistant = await client.get(
         ACTIVE_URL, params={"assistant_id": assistant_id}, headers=user_headers
     )

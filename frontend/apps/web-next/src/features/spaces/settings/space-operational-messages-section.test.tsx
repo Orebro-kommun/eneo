@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { expectNoAxeViolations } from "@/test/axe";
+import { ACTIVE_MESSAGES_REFRESH_MS } from "@/features/operational-messages/operational-messages";
 import { renderInApp } from "@/test/render";
 import type { Space } from "../space";
 import { makeSpace } from "../testing/space-fixture";
@@ -70,6 +71,26 @@ const publicSwitch = (dialog: HTMLElement) =>
   within(dialog).getByRole("switch", { name: /^Visa i publika/ }) as HTMLInputElement;
 
 describe("SpaceOperationalMessagesSection", () => {
+  it("follows a message's start and end in its status, without a reload", async () => {
+    const answers = ["scheduled", "active", "ended"].map((status) => [
+      { ...assistantMessage, status }
+    ]);
+    let reads = 0;
+    api.GET.mockImplementation(() => ok({ items: answers[Math.min(reads++, answers.length - 1)] }));
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    renderInApp(<SpaceOperationalMessagesSection />);
+    const badge = async (text: string) => {
+      const table = await screen.findByRole("table", { name: "Driftmeddelanden" });
+      expect(within(table).getByText(text)).toBeTruthy();
+    };
+
+    await badge("Schemalagt");
+    await act(async () => vi.advanceTimersByTime(ACTIVE_MESSAGES_REFRESH_MS));
+    await waitFor(() => badge("Aktivt"));
+    await act(async () => vi.advanceTimersByTime(ACTIVE_MESSAGES_REFRESH_MS));
+    await waitFor(() => badge("Avslutat"));
+  });
+
   it("lists the space's messages with their target", async () => {
     const { container } = renderInApp(<SpaceOperationalMessagesSection />);
     const table = await screen.findByRole("table", { name: "Driftmeddelanden" });

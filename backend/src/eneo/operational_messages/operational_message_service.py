@@ -19,6 +19,7 @@ from eneo.roles.permissions import Permission, validate_permission
 from eneo.users.user import UserInDB
 
 if TYPE_CHECKING:
+    from eneo.assistants.assistant_service import AssistantService
     from eneo.spaces.space_service import SpaceService
 
 
@@ -56,11 +57,13 @@ class OperationalMessageService:
         user: UserInDB,
         repo: OperationalMessageRepository,
         space_service: "SpaceService",
+        assistant_service: "AssistantService",
     ) -> None:
         super().__init__()
         self.user = user
         self.repo = repo
         self.space_service = space_service
+        self.assistant_service = assistant_service
 
     async def list_active(self) -> list[OperationalMessage]:
         """Any user of the organisation may read what shows to everyone now."""
@@ -71,7 +74,16 @@ class OperationalMessageService:
     async def list_active_for_assistant(
         self, assistant_id: UUID
     ) -> list[OperationalMessage]:
-        """What shows with one assistant now, beside the organisation's banner."""
+        """What shows with one assistant now, beside the organisation's banner.
+
+        Only for a caller who may use the assistant: its messages name its
+        space, model and provider. Anyone else gets none, as for an unknown
+        assistant, so the answer does not tell whether it exists.
+        """
+        try:
+            await self.assistant_service.authorize_read(assistant_id)
+        except (NotFoundException, UnauthorizedException):
+            return []
         context = await self.repo.assistant_context(self.user.tenant_id, assistant_id)
         if context is None:
             return []

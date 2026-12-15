@@ -5,7 +5,8 @@ Revises: 202611301000
 Adds a nullable provider_id column and widens the scope check to allow
 scope_type 'provider'. No existing row changes: every stored message keeps
 provider_id null, which the widened check requires of the other scopes.
-Downgrade deletes provider messages, then restores the column and check.
+Downgrade refuses while provider messages exist: the older schema cannot hold
+them, and deleting an outage notice is the operator's decision, not a rollback's.
 """
 
 from collections.abc import Sequence
@@ -69,7 +70,21 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.execute(sa.text(f"DELETE FROM {_TABLE} WHERE scope_type = 'provider'"))
+    # Hold off new provider messages until the schema no longer allows them.
+    op.execute(f"LOCK TABLE {_TABLE} IN ACCESS EXCLUSIVE MODE")
+    provider_count = int(
+        op.get_bind()
+        .execute(
+            sa.text(f"SELECT count(*) FROM {_TABLE} WHERE scope_type = 'provider'")
+        )
+        .scalar_one()
+    )
+    if provider_count:
+        raise RuntimeError(
+            "Cannot downgrade operational messages while "
+            f"{provider_count} message(s) target a model provider. Retarget or "
+            "delete them (keep a copy if they matter) before retrying."
+        )
     op.drop_constraint(_CHECK, _TABLE, type_="check")
     op.drop_index(f"ix_{_TABLE}_provider_id", _TABLE)
     op.drop_column(_TABLE, "provider_id")

@@ -7,6 +7,7 @@
   import { getEneo } from "$lib/core/Eneo";
   import { getErrorMessage } from "$lib/core/errors";
   import { m } from "$lib/paraglide/messages";
+  import { refreshActiveOperationalMessages } from "../activeOperationalMessages";
   import type {
     OperationalMessageAdmin,
     OperationalMessageWrite,
@@ -66,7 +67,12 @@
     await load();
   }
 
-  onMount(load);
+  // Status is worked out when the list is read: ask again on the banners'
+  // cadence, so a message that starts or ends changes its badge.
+  onMount(() => {
+    load();
+    return refreshActiveOperationalMessages(load);
+  });
 </script>
 
 <div class="w-full space-y-4">

@@ -1235,12 +1235,6 @@ class Container(containers.DeclarativeContainer):
         user=user,
         repo=whats_new_repo,
     )
-    operational_message_service = providers.Factory(
-        OperationalMessageService,
-        user=user,
-        repo=operational_message_repo,
-        space_service=space_service,
-    )
     role_service = providers.Factory(
         RolesService, user=user, repo=role_repo, user_repo=user_repo
     )
@@ -1422,6 +1416,13 @@ class Container(containers.DeclarativeContainer):
         effective_config_service=effective_config_service,
         skill_service=skill_service,
         rerank_service=rerank_service,
+    )
+    operational_message_service = providers.Factory(
+        OperationalMessageService,
+        user=user,
+        repo=operational_message_repo,
+        space_service=space_service,
+        assistant_service=assistant_service,
     )
     widget_ask_service = providers.Factory(
         WidgetAskService,

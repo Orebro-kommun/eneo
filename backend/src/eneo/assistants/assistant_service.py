@@ -2535,6 +2535,14 @@ class AssistantService:
                 },
             )
 
+    async def authorize_read(self, assistant_id: UUID) -> None:
+        """Raise unless the caller may read the assistant, with get_assistant's
+        rules (including the personal-default carve-out); NotFound for an
+        assistant outside the caller's tenant."""
+        space = await self.space_repo.get_space_by_assistant(assistant_id=assistant_id)
+        assistant = space.get_assistant(assistant_id=assistant_id)
+        self._authorize_read_assistant(space=space, assistant=assistant)
+
     async def get_assistant(
         self, assistant_id: UUID
     ) -> tuple[Assistant, list[ResourcePermission]]:

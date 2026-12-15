@@ -77,7 +77,10 @@ export function operationalMessagesQueryOptions(api: EneoClient) {
     queryFn: async (): Promise<OperationalMessage[]> => {
       const page = await unwrap(api.GET("/api/v1/admin/operational-messages/"));
       return page.items;
-    }
+    },
+    // The status is worked out when the list is read: ask again on the
+    // banners' cadence, so a message that starts or ends changes its badge.
+    refetchInterval: ACTIVE_MESSAGES_REFRESH_MS
   });
 }
 
@@ -92,7 +95,8 @@ export function spaceOperationalMessagesQueryOptions(api: EneoClient, spaceId: s
         })
       );
       return page.items;
-    }
+    },
+    refetchInterval: ACTIVE_MESSAGES_REFRESH_MS
   });
 }
 

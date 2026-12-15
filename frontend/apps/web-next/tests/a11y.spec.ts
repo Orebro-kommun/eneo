@@ -854,6 +854,10 @@ for (const colorScheme of ["light", "dark"] as const) {
         starts_at: "2026-11-18T08:00:00Z",
         ends_at: status === "active" ? null : "2026-11-20T08:00:00Z",
         status,
+        scope_type: "organisation",
+        scope_id: null,
+        scope_name: null,
+        show_in_public: false,
         created_at: "2026-11-17T08:00:00Z",
         updated_at: "2026-11-17T08:00:00Z"
       });
@@ -876,7 +880,7 @@ for (const colorScheme of ["light", "dark"] as const) {
           page.getByRole("heading", { level: 1, name: /^(Driftmeddelanden|Operational messages)$/ })
         ).toBeVisible();
         await expect(
-          page.getByRole("table", { name: /^(Driftmeddelanden|Operational messages)$/ })
+          page.getByRole("table", { name: /^(Hela organisationen|Whole organisation) \(\d+\)$/ })
         ).toBeVisible();
         await expect(
           page.getByRole("alert").filter({ hasText: "E2E scheduled warning" })
@@ -892,6 +896,16 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(dialog).toBeVisible();
       await dialog.getByRole("button", { name: /^(Spara|Save)$/ }).click();
       await expect(dialog.getByText(/^(Skriv ett meddelande\.|Enter a message\.)$/)).toBeVisible();
+      await expectNoAxeViolations(page);
+      // A targeted message adds a required picker; its error state is scanned too.
+      await dialog
+        .getByRole("radio", { name: /^(De som använder en modell|People using a model)$/ })
+        .click();
+      await dialog.getByRole("button", { name: /^(Spara|Save)$/ }).click();
+      await expect(dialog.getByRole("combobox", { name: /^(Modell|Model)/ })).toHaveAttribute(
+        "aria-invalid",
+        "true"
+      );
       await expectNoAxeViolations(page);
       await page.keyboard.press("Escape");
       await expect(dialog).toBeHidden();

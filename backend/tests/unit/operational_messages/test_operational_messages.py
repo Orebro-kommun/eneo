@@ -121,9 +121,14 @@ def _service(permissions: list[Permission], space_admin: bool = False):
         get_space=AsyncMock(),
         actor_manager=SimpleNamespace(get_space_actor_from_space=lambda _: actor),
     )
+    assistant_service = SimpleNamespace(authorize_read=AsyncMock())
     service = OperationalMessageService(
-        user=user, repo=repo, space_service=space_service
+        user=user,
+        repo=repo,
+        space_service=space_service,
+        assistant_service=assistant_service,
     )
+    service.assistant_service_mock = assistant_service
     return service, user, repo
 
 
@@ -266,6 +271,20 @@ class TestService:
         kwargs = repo.list_active.await_args.kwargs
         assert kwargs["organisation"] is False
         assert kwargs["assistant"] == context
+
+    @pytest.mark.parametrize(
+        "denied", [UnauthorizedException("no access"), NotFoundException()]
+    )
+    async def test_an_assistant_the_caller_cannot_read_has_no_messages(self, denied):
+        service, _, repo = _service(permissions=[])
+        assistant_id = uuid4()
+        service.assistant_service_mock.authorize_read.side_effect = denied
+        assert await service.list_active_for_assistant(assistant_id) == []
+        service.assistant_service_mock.authorize_read.assert_awaited_once_with(
+            assistant_id
+        )
+        repo.assistant_context.assert_not_awaited()
+        repo.list_active.assert_not_awaited()
 
     async def test_unknown_assistant_has_no_messages(self):
         service, _, repo = _service(permissions=[])

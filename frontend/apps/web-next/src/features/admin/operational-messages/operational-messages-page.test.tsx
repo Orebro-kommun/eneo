@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { expectNoAxeViolations } from "@/test/axe";
+import { ACTIVE_MESSAGES_REFRESH_MS } from "@/features/operational-messages/operational-messages";
 import { renderInApp } from "@/test/render";
 
 // Tests run in Asia/Kolkata (UTC+05:30, src/test/time-zone.test.ts).
@@ -165,6 +166,30 @@ function setDateTime(dialog: HTMLElement, label: "Start" | "Slut", date: string,
 }
 
 describe("OperationalMessagesPage", () => {
+  it("follows a message's start and end in its status and the active count, without a reload", async () => {
+    // The server works the status out on each read: before the start, during, after the end.
+    const at = (status: string) => [{ ...messages[0]!, status }];
+    const answers = [at("scheduled"), at("active"), at("ended")];
+    let reads = 0;
+    api.GET.mockImplementation((path: string) =>
+      path === "/api/v1/admin/operational-messages/"
+        ? ok({ items: answers[Math.min(reads++, answers.length - 1)] })
+        : get([])(path)
+    );
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    renderInApp(<OperationalMessagesPage />);
+    const status = async (tab: string, badge: string) => {
+      const table = await screen.findByRole("table", { name: tab });
+      expect(within(table).getByText(badge)).toBeTruthy();
+    };
+
+    await status("Hela organisationen (0)", "Schemalagt");
+    await act(async () => vi.advanceTimersByTime(ACTIVE_MESSAGES_REFRESH_MS));
+    await waitFor(() => status("Hela organisationen (1)", "Aktivt"));
+    await act(async () => vi.advanceTimersByTime(ACTIVE_MESSAGES_REFRESH_MS));
+    await waitFor(() => status("Hela organisationen (0)", "Avslutat"));
+  });
+
   it("lists each message with its severity, times, end and status", async () => {
     const { container } = renderInApp(<OperationalMessagesPage />);
 
