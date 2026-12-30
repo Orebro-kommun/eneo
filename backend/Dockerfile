@@ -11,9 +11,6 @@ FROM python:3.11-slim-bookworm AS builder
 # no longer follows uv releases.
 COPY --from=ghcr.io/astral-sh/uv:0.13.7 /uv /uvx /bin/
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y ffmpeg libmagic1 && rm -rf /var/lib/apt/lists/*
-
 # Set uv optimizations
 ENV UV_LINK_MODE=copy \
     UV_COMPILE_BYTECODE=1 \
@@ -44,19 +41,17 @@ ADD --chmod=644 https://openaipublic.blob.core.windows.net/encodings/cl100k_base
 # The Vite app served by FastAPI when WEB_APP_ENABLED is enabled.
 # Build from the repository root with the required named frontend context:
 # docker buildx build --build-context web=./frontend backend
-FROM node:22.23.5-bookworm-slim AS web-build
+FROM node:22.24.0-bookworm-slim AS web-build
 ARG BUILDKIT_SBOM_SCAN_STAGE=true
 COPY --from=oven/bun:1.4.4 /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /repo
 
-# Frozen workspace installation needs every member manifest and its patches.
+# Install the Vite app and widget loader from the shared lockfile.
 COPY --from=web package.json bun.lock bunfig.toml ./
 COPY --from=web apps/web-next/package.json apps/web-next/package.json
-COPY --from=web apps/web/package.json apps/web/package.json
-COPY --from=web apps/docs-site/package.json apps/docs-site/package.json
 COPY --from=web packages ./packages
 COPY --from=web patches ./patches
-RUN bun install --frozen-lockfile --ignore-scripts
+RUN bun install --frozen-lockfile --ignore-scripts --filter @eneo/web-next --filter @eneo/widget-loader
 
 COPY --from=web apps/web-next ./apps/web-next
 WORKDIR /repo/apps/web-next
@@ -80,8 +75,7 @@ FROM python:3.11-slim-bookworm
 RUN apt-get update && apt-get install -y ffmpeg libmagic1 && rm -rf /var/lib/apt/lists/* \
     && apt-get purge -y --allow-remove-essential --auto-remove apt
 
-# Copy venv and tiktoken from builder
-COPY --from=builder /app/.venv /app/.venv
+# /app already contains the installed virtual environment at /app/.venv.
 COPY --from=builder /tiktoken /tiktoken
 COPY --from=builder /app /app
 COPY --from=web-app /repo/apps/web-next/dist /app/web-dist

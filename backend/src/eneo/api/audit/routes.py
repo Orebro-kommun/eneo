@@ -84,11 +84,6 @@ _AUDIT_SESSION_RATE_LIMIT = RateLimitConfig(
 
 _AUDIT_LOG_VIEW_ON_GET = (
     "Audited read: records AUDIT_LOG_VIEWED with the session's justification and "
-    "slides the audit session's idle expiry (Redis TTL and cookie). Recording the "
-    "access is the purpose of the audit trail; the logs go only to the caller."
-)
-_AUDIT_USER_LOGS_ON_GET = (
-    "Audited read: records AUDIT_LOG_VIEWED with the session's justification and "
     "slides the audit session's idle expiry. Recording the access is the purpose of "
     "the audit trail; the logs go only to the caller."
 )
@@ -147,6 +142,36 @@ def parse_action_list(
                 )
 
     return parsed_actions if parsed_actions else None
+
+
+def _applied_filters(
+    *,
+    actor_id: Optional[UUID],
+    action: Optional[ActionType],
+    actions: Optional[list[ActionType]] = None,
+    from_date: Optional[datetime],
+    to_date: Optional[datetime],
+    search: Optional[str] = None,
+    user_id: Optional[UUID] = None,
+) -> dict[str, object]:
+    """The filters in use, as the entry about reading or exporting the log states them."""
+    filters: dict[str, object] = {}
+    if from_date:
+        filters["from_date"] = from_date.isoformat()
+    if to_date:
+        filters["to_date"] = to_date.isoformat()
+    if user_id:
+        # An export of one person's data follows no filter but the dates.
+        return {"user_id": str(user_id), **filters}
+    if actor_id:
+        filters["actor_id"] = str(actor_id)
+    if actions:
+        filters["action_types"] = [a.value for a in actions]
+    elif action:
+        filters["action_type"] = action.value
+    if search:
+        filters["search"] = search
+    return filters
 
 
 # Include config routes
@@ -484,19 +509,14 @@ async def list_audit_logs(
     }
 
     # Add applied filters (only non-default values to show intent)
-    filters_applied: dict[str, object] = {}
-    if actor_id:
-        filters_applied["actor_id"] = str(actor_id)
-    if actions:
-        filters_applied["action_types"] = [a.value for a in actions]
-    elif action:
-        filters_applied["action_type"] = action.value
-    if from_date:
-        filters_applied["from_date"] = from_date.isoformat()
-    if to_date:
-        filters_applied["to_date"] = to_date.isoformat()
-    if search:
-        filters_applied["search"] = search
+    filters_applied = _applied_filters(
+        actor_id=actor_id,
+        action=action,
+        actions=actions,
+        from_date=from_date,
+        to_date=to_date,
+        search=search,
+    )
 
     if filters_applied:
         metadata["filters_applied"] = filters_applied
@@ -541,8 +561,7 @@ async def list_audit_logs(
     # Enrich logs with actor information for UI display
     enriched_logs = await _enrich_logs_with_actor_info(logs, session)
 
-    # Create response object
-    response_data = AuditLogListResponse.model_validate(
+    return AuditLogListResponse.model_validate(
         {
             "logs": enriched_logs,
             "total_count": total_count,
@@ -551,17 +570,6 @@ async def list_audit_logs(
             "total_pages": total_pages,
         }
     )
-
-    # Convert to JSON response so we can set cookie
-    response = JSONResponse(
-        content=response_data.model_dump(mode="json"), status_code=200
-    )
-
-    # The server-side session was just extended; give the browser's cookie the
-    # same fresh hour so an active reader is not asked for a reason again.
-    set_session_cookie(response, access.session_id)
-
-    return response
 
 
 @router.get(
@@ -574,7 +582,7 @@ async def list_audit_logs(
     authentication=Authentication.USER,
     authorization=Permission.ADMIN,
     reason=_AUDIT_ADMIN_ACCESS_REASON,
-    effect_on_get=_AUDIT_USER_LOGS_ON_GET,
+    effect_on_get=_AUDIT_LOG_VIEW_ON_GET,
 )
 async def get_user_logs(
     user_id: Annotated[UUID, Path(..., description="User ID for GDPR export")],
@@ -757,18 +765,15 @@ async def export_audit_logs(
     }
 
     # Add applied filters to show what was exported
-    filters_applied: dict[str, object] = {}
+    filters_applied = _applied_filters(
+        user_id=user_id,
+        actor_id=actor_id,
+        action=action,
+        from_date=from_date,
+        to_date=to_date,
+    )
     if user_id:
-        filters_applied["user_id"] = str(user_id)
         metadata["purpose"] = "GDPR Article 15 data portability"
-    if actor_id:
-        filters_applied["actor_id"] = str(actor_id)
-    if action:
-        filters_applied["action_type"] = action.value
-    if from_date:
-        filters_applied["from_date"] = from_date.isoformat()
-    if to_date:
-        filters_applied["to_date"] = to_date.isoformat()
 
     if filters_applied:
         metadata["filters_applied"] = filters_applied
@@ -998,8 +1003,10 @@ async def request_async_export(
         user_id=request.user_id,
         actor_id=request.actor_id,
         action=request.action,
+        actions=request.actions,
         from_date=request.from_date,
         to_date=request.to_date,
+        search=request.search,
         format=ExportFormat(export_format),
         max_records=request.max_records,
     )
@@ -1013,6 +1020,15 @@ async def request_async_export(
 
     # Log the export request
     audit_service = container.audit_service()
+    filters_applied = _applied_filters(
+        user_id=request.user_id,
+        actor_id=request.actor_id,
+        action=request.action,
+        actions=request.actions,
+        from_date=request.from_date,
+        to_date=request.to_date,
+        search=request.search,
+    )
 
     await audit_service.log_async(
         tenant_id=current_user.tenant_id,
@@ -1026,6 +1042,8 @@ async def request_async_export(
             "export_type": "GDPR_EXPORT" if request.user_id else "AUDIT_EXPORT",
             "job_id": str(job_id),
             "async": True,
+            "filtered_export": bool(filters_applied),
+            "filters_applied": filters_applied,
             "access_justification": access.justification(),
         },
     )

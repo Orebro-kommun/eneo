@@ -1293,6 +1293,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/assistants/specialist-instructions/": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Specialist Instructions
+     * @description Read Eneo's fixed specialist instructions. Requires a user session.
+     */
+    get: operations["get_specialist_instructions_api_v1_assistants_specialist_instructions__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/assistants/{id}/": {
     parameters: {
       query?: never;
@@ -3708,7 +3728,7 @@ export interface paths {
     put?: never;
     /**
      * Create Space Widget
-     * @description Create a widget draft for an assistant in the space. Requires the `widgets` permission and edit rights in the space; activation is a separate tenant-admin step.
+     * @description Create a widget draft for an assistant in the space. Requires the `widgets` permission and edit rights in the space. Activation is a separate step subject to the organisation's policy.
      */
     post: operations["create_space_widget_api_v1_spaces__space_id__widgets__post"];
     delete?: never;
@@ -3728,7 +3748,7 @@ export interface paths {
     put?: never;
     /**
      * Link Widget Template
-     * @description Make the widget follow a published template. Its texts, appearance and language are copied now; the release's locked groups are then written onto the widget with every publication and cannot be edited on the widget. Refused with `widget_serving_blocked` when the release would leave an active widget unable to serve. Switching an active widget to another template is for tenant admins (`admin_required_while_active`); editors pause the widget first.
+     * @description Make the widget follow a published template. Its texts, appearance and language are copied now; the release's locked groups are then written onto the widget with every publication and cannot be edited on the widget. Refused with `widget_serving_blocked` when the release would leave an active widget unable to serve. Switching an active widget to another template requires publication rights (`admin_required_while_active`).
      */
     post: operations["link_widget_template_api_v1_widgets__id__link_template__post"];
     delete?: never;
@@ -3748,7 +3768,7 @@ export interface paths {
     put?: never;
     /**
      * Detach Widget Template
-     * @description Stop following the template. The widget keeps its current texts, appearance and language and every part becomes editable again. On an active widget this is for tenant admins (`admin_required_while_active`); editors pause the widget first.
+     * @description Stop following the template. The widget keeps its current texts, appearance and language and every part becomes editable again. On an active widget this requires publication rights (`admin_required_while_active`).
      */
     post: operations["detach_widget_template_api_v1_widgets__id__detach_template__post"];
     delete?: never;
@@ -3776,7 +3796,7 @@ export interface paths {
     head?: never;
     /**
      * Update Widget
-     * @description Update a widget's configuration. Changes to allowed origins, limits, privacy or bot protection invalidate outstanding visitor tokens. A value outside the tenant's widget policy is refused with `widget_policy_violation` (listing `violations`); an edit that would leave an active widget unable to serve is refused with `widget_serving_blocked` (listing `blockers`). On an active widget, a change to allowed origins, privacy or bot protection is for tenant admins (`admin_required_while_active`, listing `fields`); editors pause the widget first.
+     * @description Update a widget's configuration. Changes to allowed origins, limits, privacy or bot protection invalidate outstanding visitor tokens. A value outside the tenant's widget policy is refused with `widget_policy_violation` (listing `violations`); an edit that would leave an active widget unable to serve is refused with `widget_serving_blocked` (listing `blockers`). On an active widget, changes to allowed origins, privacy or bot protection require publication rights (`admin_required_while_active`, listing `fields`).
      */
     patch: operations["update_widget_api_v1_widgets__id___patch"];
     trace?: never;
@@ -3832,7 +3852,7 @@ export interface paths {
     put?: never;
     /**
      * Activate Widget
-     * @description Activate a widget so it serves visitors. Tenant admins only. Fails with `widget_policy_violation` (listing `violations`) when settings are outside the tenant's widget policy, with `widget_serving_blocked` (listing `blockers`) when the configuration is incomplete.
+     * @description Activate or resume the reviewed revision. Space editors with the widgets permission may publish unless the organisation requires admin approval or an administrator paused this widget. Send the access fingerprint from the review. A stale revision or fingerprint returns 409. Fails with `widget_policy_violation` (listing `violations`) when settings are outside the tenant's widget policy, with `widget_serving_blocked` (listing `blockers`) when the configuration is incomplete.
      */
     post: operations["activate_widget_api_v1_widgets__id__activate__post"];
     delete?: never;
@@ -3852,7 +3872,7 @@ export interface paths {
     put?: never;
     /**
      * Pause Widget
-     * @description Pause a widget immediately. Visitors get a paused notice and existing visitor tokens stop validating.
+     * @description Pause a widget immediately. Visitors get a paused notice and existing visitor tokens stop validating. An administrator can also lock an existing editor pause without reactivating the widget. Only administrators can resume a widget paused or locked by an administrator.
      */
     post: operations["pause_widget_api_v1_widgets__id__pause__post"];
     delete?: never;
@@ -3890,7 +3910,7 @@ export interface paths {
     };
     /**
      * Get Widget Config
-     * @description Display configuration for an active widget. Not cacheable so a pause or unpublish reaches new page views immediately; never includes origins, internal ids or model names.
+     * @description Display configuration for an active widget. Not cacheable so a pause or unpublish reaches new page views immediately; includes frame ancestors for embedding, with no internal ids or model names.
      */
     get: operations["get_widget_config_api_v1_widgets__public_id__config__get"];
     put?: never;
@@ -4124,7 +4144,7 @@ export interface paths {
     put?: never;
     /**
      * Publish Widget Template
-     * @description Publish the draft. The release is what widgets link to; its locked groups are written onto every widget that follows the template, in the same transaction.
+     * @description Publish the reviewed draft and write its locked groups onto the reviewed followers in the same transaction. Reload and review again on conflict.
      */
     post: operations["publish_widget_template_api_v1_admin_widget_templates__id__publish__post"];
     delete?: never;
@@ -15785,8 +15805,13 @@ export interface components {
        * @description Filter by actor
        */
       actor_id?: string | null;
-      /** @description Filter by action type */
+      /** @description Filter by single action type (deprecated, use actions) */
       action?: components["schemas"]["ActionType"] | null;
+      /**
+       * Actions
+       * @description Filter by multiple action types
+       */
+      actions?: components["schemas"]["ActionType"][] | null;
       /**
        * From Date
        * @description Filter from date
@@ -15797,6 +15822,11 @@ export interface components {
        * @description Filter to date
        */
       to_date?: string | null;
+      /**
+       * Search
+       * @description Search entity names in log descriptions (min 3 chars)
+       */
+      search?: string | null;
       /**
        * Format
        * @description Export format: csv, json, or jsonl
@@ -16769,6 +16799,8 @@ export interface components {
       group_id?: string | null;
       /** Website Id */
       website_id?: string | null;
+      /** Integration Knowledge Id */
+      integration_knowledge_id?: string | null;
       /** Original Available */
       original_available: boolean;
       /**
@@ -16821,6 +16853,8 @@ export interface components {
       group_id?: string | null;
       /** Website Id */
       website_id?: string | null;
+      /** Integration Knowledge Id */
+      integration_knowledge_id?: string | null;
       /** Original Available */
       original_available: boolean;
       /**
@@ -16847,6 +16881,8 @@ export interface components {
       group_id?: string | null;
       /** Website Id */
       website_id?: string | null;
+      /** Integration Knowledge Id */
+      integration_knowledge_id?: string | null;
       /** Original Available */
       original_available: boolean;
       /**
@@ -22118,6 +22154,8 @@ export interface components {
      * @description Request model to start service account OAuth flow.
      */
     ServiceAccountAuthStart: {
+      /** Expected Revision */
+      expected_revision?: string | null;
       /**
        * Redirect Uri
        * @description An exact operator-registered OAuth callback URL.
@@ -22163,6 +22201,11 @@ export interface components {
      * @description Request model to restart the service account sign-in with stored credentials.
      */
     ServiceAccountReauthStart: {
+      /**
+       * Expected Revision
+       * Format: uuid
+       */
+      expected_revision: string;
       /**
        * Redirect Uri
        * @description An exact operator-registered OAuth callback URL.
@@ -23920,6 +23963,18 @@ export interface components {
       items: components["schemas"]["SpaceBelowDefaultLevel"][];
     };
     /**
+     * SpecialistInstructions
+     * @description Fixed English instructions added by Eneo when consulting specialists.
+     */
+    SpecialistInstructions: {
+      /** Consultation */
+      consultation: string;
+      /** Source Reading */
+      source_reading: string;
+      /** Specialist */
+      specialist: string;
+    };
+    /**
      * StartRunRequest
      * @description Body for ``POST /runs/`` — start a new helper run.
      *
@@ -25037,6 +25092,11 @@ export interface components {
      */
     TenantSharePointAppCreate: {
       /**
+       * Expected Revision
+       * @description Configuration revision from GET. Omit only when creating an app.
+       */
+      expected_revision?: string | null;
+      /**
        * Client Id
        * @description Microsoft Entra ID Application (Client) ID
        * @example 12345678-1234-1234-1234-123456789012
@@ -25070,6 +25130,12 @@ export interface components {
        * Format: uuid
        */
       id: string;
+      /**
+       * Configuration Revision
+       * Format: uuid
+       * @description Version to confirm on update, service account sign-in or deletion.
+       */
+      configuration_revision: string;
       /**
        * Tenant Id
        * Format: uuid
@@ -26936,6 +27002,60 @@ export interface components {
        */
       version: string;
     };
+    /**
+     * WidgetAccessReview
+     * @description The same publication decision in the editor, the overview and the write.
+     */
+    WidgetAccessReview: {
+      /** Assistants */
+      assistants: components["schemas"]["WidgetAssistantAccess"][];
+      /** Approval Required */
+      approval_required: boolean;
+      /** Retention Days */
+      retention_days: number;
+      /** Daily Token Budget */
+      daily_token_budget: number;
+      /** Messages Per Visitor 10Min */
+      messages_per_visitor_10min: number;
+      /** Messages Per Ip Hour */
+      messages_per_ip_hour: number;
+      /** Max Question Chars */
+      max_question_chars: number;
+      /** Max Session Turns */
+      max_session_turns: number;
+      /** Bot Protection */
+      bot_protection: string;
+      /** Allowed Origins */
+      allowed_origins: string[];
+      /** Show Sources */
+      show_sources: boolean;
+      /** Show Specialist Answers */
+      show_specialist_answers: boolean;
+      /** Show Tool Activity */
+      show_tool_activity: boolean;
+      /** Store Feedback Text */
+      store_feedback_text: boolean;
+      /**
+       * Changes Since Approval
+       * @description Compare identities so a replacement counts even if the name is unchanged.
+       *
+       *     Return only counts. Names and IDs of previously approved resources can
+       *     belong to assistants the reviewer can no longer see.
+       */
+      readonly changes_since_approval: components["schemas"]["WidgetGrantChange"][];
+      /** Fingerprint */
+      readonly fingerprint: string;
+    };
+    /**
+     * WidgetActivation
+     * @description The saved settings the publisher reviewed, including when resuming.
+     */
+    WidgetActivation: {
+      /** Revision */
+      revision: number;
+      /** Access Fingerprint */
+      access_fingerprint: string;
+    };
     /** WidgetAsk */
     WidgetAsk: {
       /** Question */
@@ -26945,6 +27065,18 @@ export interface components {
        * @description Continue one of the visitor's own sessions.
        */
       session_id?: string | null;
+    };
+    /** WidgetAssistantAccess */
+    WidgetAssistantAccess: {
+      /**
+       * Assistant Id
+       * Format: uuid
+       */
+      assistant_id: string;
+      /** Name */
+      name: string;
+      /** Resources */
+      resources: components["schemas"]["WidgetResource"][];
     };
     /**
      * WidgetChallenge
@@ -27007,32 +27139,6 @@ export interface components {
      * @enum {string}
      */
     WidgetExposure: "none" | "on_publication" | "active" | "unavailable" | "unknown";
-    /** WidgetExternalToolPublic */
-    WidgetExternalToolPublic: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /** Name */
-      name: string;
-    };
-    /**
-     * WidgetExternalToolServerPublic
-     * @description An MCP server outside Eneo that the widget's assistant reaches, with
-     *     the tools the assistant has switched on there.
-     */
-    WidgetExternalToolServerPublic: {
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /** Name */
-      name: string;
-      /** Tools */
-      tools: components["schemas"]["WidgetExternalToolPublic"][];
-    };
     /**
      * WidgetFeedback
      * @description A visitor's vote on the answer, with an optional comment.
@@ -27048,6 +27154,52 @@ export interface components {
        * @description A comment with the vote. Replaces the stored comment; leave it out (or blank) to change only the vote and keep the comment.
        */
       text?: string | null;
+    };
+    /** WidgetGrant */
+    WidgetGrant: {
+      /**
+       * Assistant Id
+       * Format: uuid
+       */
+      assistant_id: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind:
+        | "specialist"
+        | "collection"
+        | "website"
+        | "integration"
+        | "attachment"
+        | "tool"
+        | "web_search";
+      /**
+       * Resource Id
+       * Format: uuid
+       */
+      resource_id: string;
+      /** Server Id */
+      server_id?: string | null;
+    };
+    /** WidgetGrantChange */
+    WidgetGrantChange: {
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind:
+        | "specialist"
+        | "collection"
+        | "website"
+        | "integration"
+        | "attachment"
+        | "tool"
+        | "web_search";
+      /** Added */
+      added: number;
+      /** Removed */
+      removed: number;
     };
     /**
      * WidgetLanguage
@@ -27107,6 +27259,8 @@ export interface components {
        * Format: uuid
        */
       id: string;
+      /** Revision */
+      revision: number;
       /** Public Id */
       public_id: string;
       /** Name */
@@ -27159,6 +27313,8 @@ export interface components {
       unhelpful_30d: number;
       /** Last Activity */
       last_activity?: string | null;
+      /** Budget Allows Question */
+      budget_allows_question: boolean;
       /**
        * Daily Token Budget
        * @description The budget in force: the widget's, capped by the tenant policy.
@@ -27169,16 +27325,12 @@ export interface components {
        * @description Durable usage plus in-flight reservations for today's budget.
        */
       budget_used_today: number;
+      access_review: components["schemas"]["WidgetAccessReview"] | null;
       /**
        * Activation Blockers
        * @description Why the widget could not be activated as configured: empty when it can. A policy violation does not stop an active widget: it is served within the policy.
        */
-      activation_blockers?: string[];
-      /**
-       * External Tools
-       * @description Names of the assistant's MCP servers outside Eneo with a tool switched on.
-       */
-      external_tools: string[];
+      activation_blockers: string[];
     };
     /** WidgetOverviewPublic */
     WidgetOverviewPublic: {
@@ -27239,6 +27391,18 @@ export interface components {
       min_retention_days: number;
       /** Max Retention Days */
       max_retention_days: number;
+      /** Allow Web Search */
+      allow_web_search: boolean;
+      /**
+       * Require Admin Approval
+       * @description Reserve activation, resumption and protected live changes for administrators. Only administrators can resume an administrative pause under either setting.
+       */
+      require_admin_approval: boolean;
+      /**
+       * Require Access Approval
+       * @description Limit visitor access to resources approved by the publisher at activation.
+       */
+      require_access_approval: boolean;
       /**
        * Allow External Tools
        * @description Whether widgets may publish assistants with tools switched on at MCP servers outside Eneo. Default true; off, such widgets cannot be activated, and live ones serve visitors without those tools and are flagged in the overview.
@@ -27257,6 +27421,12 @@ export interface components {
       max_retention_days?: number | null;
       /** Allow External Tools */
       allow_external_tools?: boolean | null;
+      /** Allow Web Search */
+      allow_web_search?: boolean | null;
+      /** Require Admin Approval */
+      require_admin_approval?: boolean | null;
+      /** Require Access Approval */
+      require_access_approval?: boolean | null;
     };
     /**
      * WidgetPosition
@@ -27331,16 +27501,9 @@ export interface components {
       show_sources: boolean;
       /** Show Tool Activity */
       show_tool_activity: boolean;
-      /**
-       * Show Specialist Answers
-       * @default false
-       */
-      show_specialist_answers?: boolean;
-      /**
-       * Specialists Enabled
-       * @default false
-       */
-      specialists_enabled?: boolean;
+      /** Show Specialist Answers */
+      show_specialist_answers: boolean;
+      access_review: components["schemas"]["WidgetAccessReview"] | null;
       /**
        * Activation Blockers
        * @description Empty when the widget can be activated as configured.
@@ -27348,18 +27511,6 @@ export interface components {
       activation_blockers: string[];
       /** @description Set when the widget follows a template. */
       template?: components["schemas"]["WidgetTemplateLinkPublic"] | null;
-      /**
-       * Visitor Capabilities
-       * @description Capabilities configured for visitors on the target or its available specialists. Provider availability is checked at runtime.
-       */
-      visitor_capabilities?: (
-        "web_search" | "image_generation" | "file_analysis" | "file_creation" | "charts" | "compute"
-      )[];
-      /**
-       * External Tools
-       * @description The assistant’s enabled tools on external MCP servers.
-       */
-      external_tools: components["schemas"]["WidgetExternalToolServerPublic"][];
       /** Created By User Id */
       created_by_user_id?: string | null;
       /** Activated By User Id */
@@ -27381,8 +27532,7 @@ export interface components {
     };
     /**
      * WidgetPublicConfig
-     * @description What the embed page needs to render. Display fields only — no origins,
-     *     limits beyond the question length, internal ids or model names.
+     * @description Display and session settings for the embed page, without internal IDs or model names.
      */
     WidgetPublicConfig: {
       /** Public Id */
@@ -27400,6 +27550,11 @@ export interface components {
       /** Token Generation */
       token_generation: number;
       /**
+       * Token Grace Seconds
+       * @description Seconds after token expiry during which a conversation can automatically reopen.
+       */
+      token_grace_seconds: number;
+      /**
        * Show Sources
        * @description False when answers are shown without citations or a source list.
        */
@@ -27409,11 +27564,8 @@ export interface components {
        * @description False when the tools and MCP servers behind an answer stay out of the visitor's view; the tools run either way.
        */
       show_tool_activity: boolean;
-      /**
-       * Show Specialist Answers
-       * @default false
-       */
-      show_specialist_answers?: boolean;
+      /** Show Specialist Answers */
+      show_specialist_answers: boolean;
       /**
        * Collects Feedback Text
        * @description True when the widget stores what a visitor writes with a vote; the embed page only offers a comment box then.
@@ -27429,6 +27581,31 @@ export interface components {
        * @description CSP host sources the embed page may be framed by. Mirrors the frame-ancestors response header, which is public anyway.
        */
       frame_ancestors: string[];
+    };
+    /** WidgetResource */
+    WidgetResource: {
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind:
+        | "specialist"
+        | "collection"
+        | "website"
+        | "integration"
+        | "attachment"
+        | "tool"
+        | "web_search";
+      /** Name */
+      name: string;
+      /** Server Name */
+      server_name?: string | null;
+      /**
+       * State
+       * @enum {string}
+       */
+      state: "allowed" | "blocked" | "unavailable" | "pending";
+      grant: components["schemas"]["WidgetGrant"] | null;
     };
     /** WidgetSpecialistAnswer */
     WidgetSpecialistAnswer: {
@@ -27454,12 +27631,26 @@ export interface components {
      * WidgetStatus
      * @enum {string}
      */
-    WidgetStatus: "draft" | "active" | "paused" | "archived";
+    WidgetStatus: "draft" | "active" | "paused" | "paused_by_admin" | "archived";
     /**
      * WidgetTargetType
      * @enum {string}
      */
     WidgetTargetType: "assistant";
+    /** WidgetTemplateConflictDetail */
+    WidgetTemplateConflictDetail: {
+      /**
+       * Code
+       * @constant
+       */
+      code: "template_publication_conflict";
+      /** Message */
+      message: string;
+    };
+    /** WidgetTemplateConflictResponse */
+    WidgetTemplateConflictResponse: {
+      detail: components["schemas"]["WidgetTemplateConflictDetail"];
+    };
     /** WidgetTemplateCreate */
     WidgetTemplateCreate: {
       /** Name */
@@ -27529,6 +27720,11 @@ export interface components {
       /** Locked Groups */
       locked_groups: components["schemas"]["TemplateLockGroup"][];
       /**
+       * Publication Fingerprint
+       * @description Send back when publishing the reviewed draft to these followers.
+       */
+      publication_fingerprint: string;
+      /**
        * Linked Widgets
        * @description Widgets that follow this template right now.
        */
@@ -27559,6 +27755,11 @@ export interface components {
        * Format: date-time
        */
       updated_at: string;
+    };
+    /** WidgetTemplatePublication */
+    WidgetTemplatePublication: {
+      /** Publication Fingerprint */
+      publication_fingerprint: string;
     };
     /**
      * WidgetTemplateReleasePublic
@@ -27710,6 +27911,10 @@ export interface components {
       day: string;
       /** Questions */
       questions: number;
+      /** Preview Questions */
+      preview_questions: number;
+      /** Preview Tokens */
+      preview_tokens: number;
       /** Input Tokens */
       input_tokens: number;
       /** Output Tokens */
@@ -27733,6 +27938,12 @@ export interface components {
     WidgetUsagePublic: {
       /** Days */
       days: components["schemas"]["WidgetUsageDayPublic"][];
+      /** Reserved Today */
+      reserved_today: number;
+      /** Next Reservation */
+      next_reservation: number;
+      /** Budget Allows Question */
+      budget_allows_question: boolean;
       /**
        * Budget Used Today
        * @description Tokens charged against today's budget, including reservations in flight.
@@ -32474,6 +32685,35 @@ export interface operations {
       };
     };
   };
+  get_specialist_instructions_api_v1_assistants_specialist_instructions__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SpecialistInstructions"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GeneralError"];
+        };
+      };
+    };
+  };
   get_assistant_api_v1_assistants__id___get: {
     parameters: {
       query?: never;
@@ -33063,6 +33303,8 @@ export interface operations {
                 group_id?: string | null;
                 /** Website Id */
                 website_id?: string | null;
+                /** Integration Knowledge Id */
+                integration_knowledge_id?: string | null;
                 /** Original Available */
                 original_available: boolean;
                 /**
@@ -33678,6 +33920,8 @@ export interface operations {
                 group_id?: string | null;
                 /** Website Id */
                 website_id?: string | null;
+                /** Integration Knowledge Id */
+                integration_knowledge_id?: string | null;
                 /** Original Available */
                 original_available: boolean;
                 /**
@@ -34677,6 +34921,8 @@ export interface operations {
                     group_id?: string | null;
                     /** Website Id */
                     website_id?: string | null;
+                    /** Integration Knowledge Id */
+                    integration_knowledge_id?: string | null;
                     /** Original Available */
                     original_available: boolean;
                     /**
@@ -35385,6 +35631,8 @@ export interface operations {
                     group_id?: string | null;
                     /** Website Id */
                     website_id?: string | null;
+                    /** Integration Knowledge Id */
+                    integration_knowledge_id?: string | null;
                     /** Original Available */
                     original_available: boolean;
                     /**
@@ -43465,7 +43713,11 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WidgetActivation"];
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {
@@ -44150,6 +44402,8 @@ export interface operations {
                 group_id?: string | null;
                 /** Website Id */
                 website_id?: string | null;
+                /** Integration Knowledge Id */
+                integration_knowledge_id?: string | null;
                 /** Original Available */
                 original_available: boolean;
                 /**
@@ -44872,7 +45126,11 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WidgetTemplatePublication"];
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {
@@ -44908,6 +45166,15 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["GeneralError"];
+        };
+      };
+      /** @description The template or its followers changed since review. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WidgetTemplateConflictResponse"];
         };
       };
       /** @description Validation Error */
@@ -58818,6 +59085,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description Another administrator changed the SharePoint configuration. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description Validation Error */
       422: {
         headers: {
@@ -58831,7 +59105,9 @@ export interface operations {
   };
   delete_sharepoint_app_api_v1_admin_sharepoint_app_delete: {
     parameters: {
-      query?: never;
+      query?: {
+        expected_revision?: string | null;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -58863,8 +59139,24 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description No SharePoint app configured */
-      404: {
+      /** @description The confirmed SharePoint configuration changed. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description Include the expected_revision query parameter from GET. */
+      428: {
         headers: {
           [name: string]: unknown;
         };
@@ -59137,6 +59429,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description The SharePoint configuration changed. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description Validation Error */
       422: {
         headers: {
@@ -59155,9 +59454,9 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody?: {
+    requestBody: {
       content: {
-        "application/json": components["schemas"]["ServiceAccountReauthStart"] | null;
+        "application/json": components["schemas"]["ServiceAccountReauthStart"];
       };
     };
     responses: {
@@ -59186,6 +59485,13 @@ export interface operations {
       };
       /** @description Admin permissions required */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The SharePoint configuration changed. */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -59240,6 +59546,13 @@ export interface operations {
       };
       /** @description Admin permissions required */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The SharePoint configuration changed during sign-in. */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -59656,6 +59969,8 @@ export interface operations {
                 group_id?: string | null;
                 /** Website Id */
                 website_id?: string | null;
+                /** Integration Knowledge Id */
+                integration_knowledge_id?: string | null;
                 /** Original Available */
                 original_available: boolean;
                 /**
@@ -59838,6 +60153,8 @@ export interface operations {
                 group_id?: string | null;
                 /** Website Id */
                 website_id?: string | null;
+                /** Integration Knowledge Id */
+                integration_knowledge_id?: string | null;
                 /** Original Available */
                 original_available: boolean;
                 /**

@@ -162,6 +162,11 @@ export function isFinalError(error: unknown): boolean {
   return error instanceof EneoApiError && FINAL_STATUSES.has(error.status);
 }
 
+/** The user may not see or do this (403): nothing is broken, so it needs its own words. */
+export function isForbidden(error: unknown): boolean {
+  return error instanceof EneoApiError && error.status === 403;
+}
+
 /**
  * Unwraps an openapi-fetch result, throwing an EneoApiError on failure. Use as
  * the body of every queryFn/mutationFn:
@@ -193,11 +198,9 @@ export async function orOn404<T, F>(read: Promise<T>, fallback: F): Promise<T | 
 }
 
 /**
- * Backend error code → i18n message key. Mirrors the SvelteKit app's
- * getErrorMessage mapping; codes without an entry fall back to the backend's
- * English message. When the backend adds a code, add the `eneo_error_{code}`
- * key to src/lib/i18n/extra/{en,sv}.json (or the Svelte catalogs), run
- * `bun run i18n:convert`, and add the entry below.
+ * Codes without an entry fall back to the backend's English message.
+ * Add new `eneo_error_{code}` keys to src/lib/i18n/messages/{en,sv}.json
+ * and map the code below.
  */
 const ERROR_MESSAGE_KEYS: Record<number, string> = {
   // Authorization & authentication
@@ -282,6 +285,7 @@ const ERROR_REASON_MESSAGE_KEYS = new Map<string, string>([
   ["stream_error", "chat_answer_failed_internal"],
   // Refused before anything is saved: no specialist of the assistant is usable by this user.
   ["no_available_specialists", "chat_answer_failed_no_available_specialists"],
+  ["assistant_access_changed", "chat_answer_failed_access_changed"],
   ["model_below_user_security_level", "security_level_model_below"],
   ["space_below_user_security_level", "security_level_space_below"],
   ["move_below_user_security_level", "security_level_move_below"],
@@ -292,6 +296,9 @@ export function getErrorMessageForReason(
   reason: string | null | undefined,
   t: (key: string) => string
 ): string | null {
+  // The rest of the reason names the limit (`execution_limit_duration`, …);
+  // what to do is the same whichever it was.
+  if (reason?.startsWith("execution_limit_")) return t("chat_answer_failed_execution_limit");
   const key = reason ? ERROR_REASON_MESSAGE_KEYS.get(reason) : undefined;
   return key ? t(key) : null;
 }

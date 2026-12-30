@@ -1,12 +1,13 @@
 "use client";
 
-import { NumberInput } from "@astryxdesign/core/NumberInput";
 import { Selector } from "@astryxdesign/core/Selector";
 import { useTranslations } from "use-intl";
 import { useEffect, useRef, useState } from "react";
 import { Switch } from "@astryxdesign/core/Switch";
+import { NumberInput } from "@/components/astryx/number-input";
 import type { Schema } from "@/lib/api/models";
 import { ColorField } from "./color-field";
+import { WidgetFieldGrid } from "./widget-field-grid";
 
 type WidgetTheme = Schema<"WidgetTheme">;
 
@@ -20,7 +21,7 @@ export function WidgetThemeFields({
 }: {
   theme: WidgetTheme;
   onChange: (change: Partial<WidgetTheme>) => void;
-  /** Told whether a colour holds a value that cannot be sent yet. */
+  /** Told whether a colour or the radius holds a value that cannot be sent yet. */
   onHeld?: (held: boolean) => void;
   /** The whole appearance is governed by a template; `lockHint` says so. */
   locked?: boolean;
@@ -33,8 +34,8 @@ export function WidgetThemeFields({
   // clears them so dark mode falls back to the light-mode colours.
   const hasDarkColors = !!(theme.primary_color_dark || theme.header_color_dark);
   const [customDark, setCustomDark] = useState(hasDarkColors);
-  const [colorHeld, setColorHeld] = useState<Record<string, boolean>>({});
-  const held = Object.values(colorHeld).some(Boolean);
+  const [heldFields, setHeldFields] = useState<Record<string, boolean>>({});
+  const held = Object.values(heldFields).some(Boolean);
   const report = useRef(onHeld);
   useEffect(() => {
     report.current = onHeld;
@@ -46,7 +47,7 @@ export function WidgetThemeFields({
     };
   }, [held]);
   const heldBy = (key: string) => (value: boolean) =>
-    setColorHeld((current) => (current[key] === value ? current : { ...current, [key]: value }));
+    setHeldFields((current) => (current[key] === value ? current : { ...current, [key]: value }));
   const showDark = customDark || hasDarkColors;
   function toggleDark(checked: boolean) {
     setCustomDark(checked);
@@ -121,7 +122,7 @@ export function WidgetThemeFields({
 
       <hr className="border-ax-border" />
 
-      <div className="grid gap-6 sm:grid-cols-2">
+      <WidgetFieldGrid>
         <Selector
           label={t("widget_admin_color_scheme")}
           description={t("widget_admin_color_scheme_description")}
@@ -164,13 +165,10 @@ export function WidgetThemeFields({
           units="px"
           isDisabled={locked}
           disabledMessage={disabledMessage}
-          onChange={(value) => {
-            if (value !== null && Number.isInteger(value)) {
-              onChange({ radius: Math.min(24, Math.max(0, value)) });
-            }
-          }}
+          onEntryErrorChange={(error) => heldBy("widget_admin_radius")(error !== null)}
+          onChange={(radius) => onChange({ radius })}
         />
-      </div>
+      </WidgetFieldGrid>
     </div>
   );
 }

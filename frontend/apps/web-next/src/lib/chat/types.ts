@@ -4,8 +4,14 @@ import type { Schema } from "@/lib/api/models";
 /** Chat partner discriminator; mirrors the Svelte app's URL contract. */
 export type ChatPartnerType = "default-assistant" | "assistant" | "group-chat";
 
-/** A knowledge source attached to a partner (collection or crawled website). */
-export type KnowledgeOrigin = { id: string; name: string; kind: "collection" | "website" };
+/** A knowledge source attached to a partner: a collection, a website or an integration's. */
+export type KnowledgeOrigin = {
+  id: string;
+  name: string;
+  kind: "collection" | "website" | Schema<"IntegrationKnowledgePublic">["integration_type"];
+  /** What its documents name as their source, when that is not `id`: the items imported together. */
+  itemIds?: string[];
+};
 
 export type ChatPartner = {
   type: ChatPartnerType;
@@ -60,7 +66,7 @@ export type ChatPartner = {
   levelLeavesNoModel?: boolean;
   /** The assistant's model is below the owner's security level in the personal space. */
   modelBelowLevel?: boolean;
-  /** Collections and websites the partner searches (named activity steps and sources). */
+  /** What the partner searches, by name (the composer, activity steps and sources). */
   knowledge?: KnowledgeOrigin[];
   knowledgeMode?: Schema<"KnowledgeMode">;
 };
